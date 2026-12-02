@@ -95,6 +95,11 @@
     th[aria-sort="descending"] .sort-btn::after { content: " \25BC"; font-size: 0.8em; }
 
     table.main-table tr:last-child td { border-bottom: none; }
+    /* Group divider, used only while the rows are in the default grouped order.
+       A heavier rule than the row separators, so the three blocks read as blocks.
+       Drawn on the cells rather than the row because a row's own border is
+       ignored under border-collapse. */
+    table.main-table tr.group-start td { border-top: 2px solid #cbd5e1; }
     /* An inset overlay rather than a background, so hover darkens a tinted cell
        instead of replacing the temperature tint with flat grey. */
     table.main-table tr:hover td { box-shadow: inset 0 0 0 999px rgba(15, 23, 42, 0.035); }
@@ -255,6 +260,10 @@
          would show up as short stray ticks beside the label. The fill and the
          bold weight still mark the Real Feel row. */
       table.main-table td.real-feel-col { border-left: none; border-right: none; }
+      /* Card mode: a row rule on every td would draw a line inside the card, so
+         the divider moves to a marker above the card's own top edge. */
+      table.main-table tr.group-start td { border-top: none; }
+      table.main-table tr.group-start { border-top: 2px solid #cbd5e1; }
       /* The headers are hidden here, so the sort controls would otherwise be
          unreachable on a phone. */
       .sort-controls { display: flex; }
@@ -784,8 +793,9 @@
           return '<td data-label="' + label + '" class="num' + extraClass + '" id="' + id + '-' + idx + '">' + body + '</td>';
         };
         /* Raw Celsius sort keys, independent of the rendered string and so of the
-           unit toggle. A row with no data yet omits the numeric keys and sinks. */
-        const sortKeys = ' data-name="' + loc.name + '" data-absmax="' + abs.maxC + '"' +
+           unit toggle. A row with no data yet omits the numeric keys and sinks.
+           data-group drives the default order only (see applySort). */
+        const sortKeys = ' data-name="' + loc.name + '" data-group="' + groupRankOf(loc) + '" data-absmax="' + abs.maxC + '"' +
           (item
             ? ' data-temp="' + item.tempC + '" data-rf="' + item.rfC + '" data-hum="' + item.humidity + '"' +
               ' data-todaymax="' + item.todayMaxC + '" data-tommax="' + item.tomMaxC + '"'
@@ -867,6 +877,19 @@
     let sortKey = null;
     let sortDir = "ascending";
 
+    /* Default order, in three blocks: the US / DE / UA checkbox group, then the
+       towns that are always shown (Bulgaria, Italy), then the second checkbox
+       group. Alphabetical within each block. Derived from the same flags that
+       drive the checkboxes, so a row can never land in the wrong block. */
+    const GROUP_USA = 1;
+    const GROUP_ALWAYS = 2;
+    const GROUP_OTHER = 3;
+
+    function groupRankOf(loc) {
+      if (!loc.extra) return GROUP_ALWAYS;
+      return loc.extraGroup === "usa" ? GROUP_USA : GROUP_OTHER;
+    }
+
     function sortRows(key) {
       if (sortKey === key) {
         sortDir = sortDir === "ascending" ? "descending" : "ascending";
@@ -881,14 +904,24 @@
       const tbody = document.getElementById("weather-tbody");
       if (!tbody) return;
 
-      /* No column chosen yet: leave the curated LOCATIONS order alone and just
-         make sure no header is advertising a sort. */
+      const rows = Array.prototype.slice.call(tbody.querySelectorAll("tr"));
+
+      /* No column chosen: group first, then alphabetically within the group.
+         Locale-aware compare, so Златни пясъци and Черкаси sort by their own
+         alphabet rather than by code point. */
       if (sortKey === null) {
+        rows.sort(function(a, b) {
+          const ga = Number(a.getAttribute("data-group"));
+          const gb = Number(b.getAttribute("data-group"));
+          if (ga !== gb) return ga - gb;
+          return (a.getAttribute("data-name") || "").localeCompare(b.getAttribute("data-name") || "");
+        });
+        rows.forEach(function(row) { tbody.appendChild(row); });
+        markGroupStarts(rows);
         syncSortIndicators();
         return;
       }
 
-      const rows = Array.prototype.slice.call(tbody.querySelectorAll("tr"));
       const attr = SORT_ATTRS[sortKey] || "data-name";
       const dir = sortDir === "descending" ? -1 : 1;
 
@@ -900,13 +933,37 @@
         if (av === null && bv === null) return 0;
         if (av === null) return 1;
         if (bv === null) return -1;
+        /* Ties fall back to the name, so equal temperatures keep a stable,
+           readable order instead of whatever the previous sort left behind. */
         if (attr === "data-name") return av.localeCompare(bv) * dir;
-        return (Number(av) - Number(bv)) * dir;
+        const diff = (Number(av) - Number(bv)) * dir;
+        if (diff !== 0) return diff;
+        return (a.getAttribute("data-name") || "").localeCompare(b.getAttribute("data-name") || "");
       });
 
       rows.forEach(function(row) { tbody.appendChild(row); });
 
+      /* No group rule while a column sort is active: the rows are no longer
+         gathered by group, so a divider between them would be misleading. */
+      markGroupStarts(null);
+
       syncSortIndicators();
+    }
+
+    /* A rule above the first row of each group. Only meaningful in the default
+       order, where groups are contiguous, hence the null reset elsewhere. */
+    function markGroupStarts(rows) {
+      Array.prototype.forEach.call(
+        document.querySelectorAll("#weather-tbody tr.group-start"),
+        function(row) { row.classList.remove("group-start"); }
+      );
+      if (!rows) return;
+      let previous = null;
+      rows.forEach(function(row) {
+        const group = row.getAttribute("data-group");
+        if (previous !== null && group !== previous) row.classList.add("group-start");
+        previous = group;
+      });
     }
 
     /* Both the desktop headers and the mobile chips call sortRows, so both have
