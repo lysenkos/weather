@@ -214,6 +214,13 @@
     /* Temperature cells tint their own values, never the cell, so the zebra rule
        above still applies to the row. */
     table.popup-table td.temp-cell { font-variant-numeric: tabular-nums; }
+    /* Day label in the 10-day popup, after Pixel Weather: weekday over a numeric
+       date, both centred in the column. The lines are separate elements, so the
+       date can never be stranded on a line of its own, and each is nowrap so it
+       cannot break internally either. */
+    table.popup-table td.day-cell { text-align: center; }
+    .day-name { display: block; font-weight: 600; color: #1e293b; white-space: nowrap; }
+    .day-date { display: block; font-size: 0.75rem; font-weight: 500; color: #64748b; line-height: 1.25; white-space: nowrap; }
 
     /* Every popup column except the leading label column holds a number, so they
        are centred to match the main table. The label column stays left, because a
@@ -231,6 +238,22 @@
     .sort-status { font-size: 0.78rem; color: #64748b; }
 
     .error { background: #fee2e2; color: #991b1b; padding: 1rem; border-radius: 8px; border: 1px solid #f87171; margin-bottom: 1rem; }
+
+    /* Cost of Living Links
+       Outlined rather than filled like the Refresh button: this opens a reference
+       list and does not act on the weather view, so it should not read as the
+       primary action. The links leave the page, hence the external arrow. */
+    .quiet-btn { background: white; color: #334155; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0.46rem 0.85rem; font-size: 0.88rem; font-weight: 600; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
+    .quiet-btn:hover { background: #f8fafc; }
+    .modal-box.col-box { max-width: 520px; }
+    .col-links { padding: 1rem 1.25rem 0.5rem; }
+    .col-group + .col-group { margin-top: 1.05rem; }
+    .col-group-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: #64748b; margin-bottom: 0.45rem; }
+    .col-link { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 0.65rem; border: 1px solid #e2e8f0; border-radius: 7px; color: #1e293b; text-decoration: none; font-size: 0.9rem; margin-bottom: 0.4rem; }
+    .col-link:hover { background: #f8fafc; border-color: #cbd5e1; }
+    .col-link:last-child { margin-bottom: 0; }
+    .col-link .arrow { color: #94a3b8; flex-shrink: 0; }
+    .col-note { margin: 0.55rem 1.25rem 1.1rem; font-size: 0.76rem; color: #64748b; line-height: 1.45; }
 
     /* Mobile & Narrow Screen Responsive Cards */
     @media (max-width: 768px) {
@@ -288,6 +311,7 @@
           <button type="button" id="unit-f" class="unit-btn" onclick="setUnit('F')" aria-pressed="false" title="Show Fahrenheit">°F</button>
         </div>
         <button class="refresh-btn" onclick="loadWeather()">Refresh</button>
+        <button class="quiet-btn" onclick="openColModal()" title="Cost of living comparisons on Numbeo">Cost of Living</button>
         <span id="last-updated" class="updated-text">Loading...</span>
         <span id="refresh-hint" class="sr-only"></span>
       </div>
@@ -395,6 +419,22 @@
           </thead>
           <tbody id="modal-daily-body"></tbody>
         </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="col-modal" class="modal-backdrop" onclick="closeModalOnBackdrop(event, 'col-modal')">
+    <div class="modal-box col-box">
+      <div class="modal-header">
+        <div>
+          <span class="modal-title">Cost of Living</span>
+          <span class="modal-sub">Numbeo comparisons, opening in a new tab</span>
+        </div>
+        <button class="close-btn" onclick="closeModal('col-modal')" title="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="col-links" id="col-links"></div>
+        <p class="col-note">Numbeo figures are community-contributed estimates, not surveyed prices or an official index. Read them as a relative ballpark. Fairfax, VA stands in for Vienna, VA: the two share Fairfax County, and Numbeo has no separate Vienna town page.</p>
       </div>
     </div>
   </div>
@@ -683,8 +723,18 @@
       return date.toLocaleTimeString("en-US", { timeZone: timeZone, weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false });
     }
 
-    function formatLocalDay(isoString, timeZone) {
-      return new Date(isoString).toLocaleDateString("en-US", { timeZone: timeZone, weekday: "short", month: "short", day: "numeric" });
+    /* Parts, not one string: the day cell shows the weekday and the date on
+       separate lines, so no single string is ever left free to wrap mid-label.
+       The date is numeric (12/8) to match Pixel Weather. That ordering is US,
+       and is ambiguous for the European locations, but the weekday above it
+       anchors the reading and the format stays consistent down the column. */
+    function formatLocalDayParts(isoString, timeZone) {
+      const date = new Date(isoString);
+      return {
+        weekday: date.toLocaleDateString("en-US", { timeZone: timeZone, weekday: "short" }),
+        monthIndex: Number(date.toLocaleDateString("en-US", { timeZone: timeZone, month: "numeric" })),
+        day: Number(date.toLocaleDateString("en-US", { timeZone: timeZone, day: "numeric" }))
+      };
     }
 
     function localDateKey(isoString, timeZone) {
@@ -700,8 +750,11 @@
         const key = localDateKey(entry.time, timeZone);
 
         if (!days[key]) {
+          const parts = formatLocalDayParts(entry.time, timeZone);
           days[key] = {
-            label: formatLocalDay(entry.time, timeZone),
+            weekday: parts.weekday,
+            monthIndex: parts.monthIndex,
+            day: parts.day,
             tempsC: [],
             feelsC: [],
             humidity: []
@@ -715,7 +768,7 @@
         days[key].humidity.push(details.relative_humidity);
       });
 
-      return order.map(function(key) {
+      return order.map(function(key, index) {
         const day = days[key];
         const maxC = Math.max.apply(null, day.tempsC);
         const minC = Math.min.apply(null, day.tempsC);
@@ -723,8 +776,17 @@
         const minRfC = Math.min.apply(null, day.feelsC);
         const avgHum = day.humidity.reduce(function(sum, value) { return sum + value; }, 0) / day.humidity.length;
 
+        /* Today / Tomorrow on the first two rows: a weekday name for the current
+           day makes the reader work out what day it is.
+           The date is numeric everywhere, as Pixel Weather renders it, so the
+           column reads as one consistent pattern rather than changing shape on
+           the row where the month turns over. */
+        const dayName = index === 0 ? "Today" : index === 1 ? "Tomorrow" : day.weekday;
+        const dayDate = day.monthIndex + "/" + day.day;
+
         return {
-          label: day.label,
+          dayName: dayName,
+          dayDate: dayDate,
           maxC: Math.round(maxC),
           minC: Math.round(minC),
           maxF: toFInt(maxC),
@@ -1072,7 +1134,10 @@
 
       document.getElementById("modal-daily-body").innerHTML = item.daily.map(function(day) {
         return '<tr>' +
-          '<td><strong>' + day.label + '</strong></td>' +
+          '<td class="day-cell">' +
+            '<span class="day-name">' + day.dayName + '</span>' +
+            '<span class="day-date">' + day.dayDate + '</span>' +
+          '</td>' +
           '<td class="temp-cell">' + formatRangeTinted(day.maxC, day.minC) + '</td>' +
           '<td class="rf-cell">' + formatRangeTinted(day.maxRfC, day.minRfC) + '</td>' +
           '<td>' + day.humidity + '%</td>' +
@@ -1099,6 +1164,58 @@
       });
     }
 
+    /* Numbeo comparison links. Every URL here was fetched and confirmed to resolve
+       to the named pair; the country1/city1 form is required, and no ", VA" suffix
+       belongs on the Italian towns. Fairfax is the documented stand-in for Vienna. */
+    const COST_GROUPS = [
+      {
+        label: "Against Annapolis, MD",
+        links: [
+          ["Ostia, Italy", "https://www.numbeo.com/cost-of-living/compare_cities.jsp?country1=United+States&city1=Annapolis%2C+MD&country2=Italy&city2=Ostia"],
+          ["Civitavecchia, Italy", "https://www.numbeo.com/cost-of-living/compare_cities.jsp?country1=United+States&city1=Annapolis%2C+MD&country2=Italy&city2=Civitavecchia"],
+          ["Varna, Bulgaria", "https://www.numbeo.com/cost-of-living/compare_cities.jsp?country1=United+States&city1=Annapolis%2C+MD&country2=Bulgaria&city2=Varna"]
+        ]
+      },
+      {
+        label: "Against Fairfax, VA",
+        links: [
+          ["Ostia, Italy", "https://www.numbeo.com/cost-of-living/compare_cities.jsp?country1=United+States&city1=Fairfax%2C+VA&country2=Italy&city2=Ostia"],
+          ["Civitavecchia, Italy", "https://www.numbeo.com/cost-of-living/compare_cities.jsp?country1=United+States&city1=Fairfax%2C+VA&country2=Italy&city2=Civitavecchia"],
+          ["Varna, Bulgaria", "https://www.numbeo.com/cost-of-living/compare_cities.jsp?country1=United+States&city1=Fairfax%2C+VA&country2=Bulgaria&city2=Varna"]
+        ]
+      },
+      {
+        label: "Between towns",
+        links: [
+          ["Ostia vs Varna", "https://www.numbeo.com/cost-of-living/compare_cities.jsp?country1=Italy&city1=Ostia&country2=Bulgaria&city2=Varna"],
+          ["Civitavecchia vs Varna", "https://www.numbeo.com/cost-of-living/compare_cities.jsp?country1=Italy&city1=Civitavecchia&country2=Bulgaria&city2=Varna"]
+        ]
+      }
+    ];
+
+    let colLinksBuilt = false;
+
+    function openColModal() {
+      const host = document.getElementById("col-links");
+      if (host && !colLinksBuilt) {
+        host.innerHTML = COST_GROUPS.map(function(group) {
+          const links = group.links.map(function(link) {
+            return '<a class="col-link" href="' + link[1] + '" target="_blank" rel="noopener noreferrer">' +
+              '<span>' + link[0] + '</span>' +
+              '<span class="arrow" aria-hidden="true">&nearr;</span>' +
+              '<span class="sr-only">(opens in a new tab)</span>' +
+            '</a>';
+          }).join("");
+          return '<div class="col-group">' +
+            '<div class="col-group-label">' + group.label + '</div>' +
+            links +
+          '</div>';
+        }).join("");
+        colLinksBuilt = true;
+      }
+      document.getElementById("col-modal").classList.add("open");
+    }
+
     function closeModal(modalId) {
       document.getElementById(modalId).classList.remove("open");
     }
@@ -1114,6 +1231,7 @@
         closeModal("hourly-modal");
         closeModal("climate-modal");
         closeModal("daily-modal");
+        closeModal("col-modal");
       }
     });
 
