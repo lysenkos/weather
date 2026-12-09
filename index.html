@@ -434,7 +434,7 @@
       </div>
       <div class="modal-body">
         <div class="col-links" id="col-links"></div>
-        <p class="col-note">Numbeo figures are community-contributed estimates, not surveyed prices or an official index. Read them as a relative ballpark. Fairfax, VA stands in for Vienna, VA: the two share Fairfax County, and Numbeo has no separate Vienna town page.</p>
+        <p class="col-note">Numbeo figures are community-contributed estimates, not surveyed prices or an official index. Read them as a relative ballpark. Fairfax, VA stands in for Vienna, VA: the two share Fairfax County, and Numbeo has no separate Vienna town page. The healthcare links compare user satisfaction, not insurance premiums, and sample sizes vary widely by city, so check the contributor counts before trusting a gap.</p>
       </div>
     </div>
   </div>
@@ -500,6 +500,13 @@
         [20, 9, 66, 34, -1], [23, 13, 67, 38, 3], [25, 15, 67, 39, 7], [25, 15, 69, 39, 6],
         [20, 11, 75, 34, 0], [14, 6, 81, 28, -7], [8, 2, 86, 20, -16], [4, -1, 87, 16, -21]
       ],
+      /* Frankfurt runs a little milder than Zeuthen in every month and much
+         drier in winter; the two must not share a series. */
+      "Frankfurt": [
+        [4, -1, 80, 16, -20], [6, 0, 77, 20, -19], [11, 3, 73, 26, -13], [16, 6, 68, 31, -6],
+        [21, 11, 68, 34, -1], [24, 14, 68, 38, 3], [26, 16, 68, 39, 6], [26, 16, 69, 40, 5],
+        [21, 12, 75, 34, 0], [15, 8, 79, 29, -5], [9, 4, 82, 21, -10], [5, 1, 82, 17, -18]
+      ],
       "أبو ظبي": [
         [24, 13, 68, 34, 5], [26, 15, 65, 38, 6], [30, 17, 59, 43, 8], [35, 21, 52, 46, 12],
         [40, 25, 48, 49, 16], [42, 28, 53, 50, 20], [43, 30, 56, 51, 23], [43, 30, 57, 50, 23],
@@ -563,6 +570,7 @@
       { name: "Civitavecchia", country: "Italia", tz: "Europe/Rome", lat: 42.0924, lon: 11.7953, extra: false },
       { name: "Черкаси", country: "Україна", tz: "Europe/Kyiv", lat: 49.4444, lon: 32.0598, extra: true, extraGroup: "usa" },
       { name: "Zeuthen", country: "Deutschland", tz: "Europe/Berlin", lat: 52.3497, lon: 13.6317, extra: true, extraGroup: "usa" },
+      { name: "Frankfurt", country: "Deutschland", tz: "Europe/Berlin", lat: 50.1109, lon: 8.6821, extra: false },
       { name: "أبو ظبي", country: "الإمارات العربية المتحدة", tz: "Asia/Dubai", lat: 24.4539, lon: 54.3773, extra: true },
       { name: "دبي", country: "الإمارات العربية المتحدة", tz: "Asia/Dubai", lat: 25.2048, lon: 55.2708, extra: true },
       { name: "Ğallaorol", country: "Özbekiston", tz: "Asia/Samarkand", lat: 40.0222, lon: 67.5887, extra: true },
@@ -940,9 +948,10 @@
     let sortDir = "ascending";
 
     /* Default order, in three blocks: the US / DE / UA checkbox group, then the
-       towns that are always shown (Bulgaria, Italy), then the second checkbox
-       group. Alphabetical within each block. Derived from the same flags that
-       drive the checkboxes, so a row can never land in the wrong block. */
+       towns that are always shown (Bulgaria, Italy, Germany, i.e. Frankfurt),
+       then the second checkbox group. Alphabetical within each block. Derived
+       from the same flags that drive the checkboxes, so a row can never land in
+       the wrong block. */
     const GROUP_USA = 1;
     const GROUP_ALWAYS = 2;
     const GROUP_OTHER = 3;
@@ -1173,7 +1182,8 @@
         links: [
           ["Ostia, Italy", "https://www.numbeo.com/cost-of-living/compare_cities.jsp?country1=United+States&city1=Annapolis%2C+MD&country2=Italy&city2=Ostia"],
           ["Civitavecchia, Italy", "https://www.numbeo.com/cost-of-living/compare_cities.jsp?country1=United+States&city1=Annapolis%2C+MD&country2=Italy&city2=Civitavecchia"],
-          ["Varna, Bulgaria", "https://www.numbeo.com/cost-of-living/compare_cities.jsp?country1=United+States&city1=Annapolis%2C+MD&country2=Bulgaria&city2=Varna"]
+          ["Varna, Bulgaria", "https://www.numbeo.com/cost-of-living/compare_cities.jsp?country1=United+States&city1=Annapolis%2C+MD&country2=Bulgaria&city2=Varna"],
+          ["Frankfurt, Germany", "https://www.numbeo.com/cost-of-living/compare_cities.jsp?country1=United+States&city1=Annapolis%2C+MD&country2=Germany&city2=Frankfurt"]
         ]
       },
       {
@@ -1181,14 +1191,28 @@
         links: [
           ["Ostia, Italy", "https://www.numbeo.com/cost-of-living/compare_cities.jsp?country1=United+States&city1=Fairfax%2C+VA&country2=Italy&city2=Ostia"],
           ["Civitavecchia, Italy", "https://www.numbeo.com/cost-of-living/compare_cities.jsp?country1=United+States&city1=Fairfax%2C+VA&country2=Italy&city2=Civitavecchia"],
-          ["Varna, Bulgaria", "https://www.numbeo.com/cost-of-living/compare_cities.jsp?country1=United+States&city1=Fairfax%2C+VA&country2=Bulgaria&city2=Varna"]
+          ["Varna, Bulgaria", "https://www.numbeo.com/cost-of-living/compare_cities.jsp?country1=United+States&city1=Fairfax%2C+VA&country2=Bulgaria&city2=Varna"],
+          ["Frankfurt, Germany", "https://www.numbeo.com/cost-of-living/compare_cities.jsp?country1=United+States&city1=Fairfax%2C+VA&country2=Germany&city2=Frankfurt"]
         ]
       },
       {
         label: "Between towns",
         links: [
           ["Ostia vs Varna", "https://www.numbeo.com/cost-of-living/compare_cities.jsp?country1=Italy&city1=Ostia&country2=Bulgaria&city2=Varna"],
-          ["Civitavecchia vs Varna", "https://www.numbeo.com/cost-of-living/compare_cities.jsp?country1=Italy&city1=Civitavecchia&country2=Bulgaria&city2=Varna"]
+          ["Civitavecchia vs Varna", "https://www.numbeo.com/cost-of-living/compare_cities.jsp?country1=Italy&city1=Civitavecchia&country2=Bulgaria&city2=Varna"],
+          ["Ostia vs Frankfurt", "https://www.numbeo.com/cost-of-living/compare_cities.jsp?country1=Italy&city1=Ostia&country2=Germany&city2=Frankfurt"],
+          ["Frankfurt vs Varna", "https://www.numbeo.com/cost-of-living/compare_cities.jsp?country1=Germany&city1=Frankfurt&country2=Bulgaria&city2=Varna"]
+        ]
+      },
+      {
+        /* Not a cost comparison: Numbeo's health-care pages are survey averages.
+           No premiums, deductibles or Medicare coverage appear anywhere on them,
+           which is what a US retiree actually budgets for. Kept separate so the
+           links above and below it are not read as one kind of number. */
+        label: "Healthcare (survey-based, not premiums)",
+        links: [
+          ["Annapolis, MD vs Frankfurt", "https://www.numbeo.com/health-care/compare_cities.jsp?country1=United+States&city1=Annapolis%2C+MD&country2=Germany&city2=Frankfurt"],
+          ["Fairfax, VA vs Frankfurt", "https://www.numbeo.com/health-care/compare_cities.jsp?country1=United+States&city1=Fairfax%2C+VA&country2=Germany&city2=Frankfurt"]
         ]
       }
     ];
