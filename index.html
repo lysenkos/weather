@@ -310,9 +310,10 @@
           <button type="button" id="unit-c" class="unit-btn active" onclick="setUnit('C')" aria-pressed="true" title="Show Celsius">°C</button>
           <button type="button" id="unit-f" class="unit-btn" onclick="setUnit('F')" aria-pressed="false" title="Show Fahrenheit">°F</button>
         </div>
-        <button class="refresh-btn" onclick="loadWeather()">Refresh</button>
+        <button class="refresh-btn" onclick="loadWeather(); loadFx()">Refresh</button>
         <button class="quiet-btn" onclick="openColModal()" title="Cost of living comparisons on Numbeo">Cost of Living</button>
         <span id="last-updated" class="updated-text">Loading...</span>
+        <span id="fx-rate" class="updated-text" hidden></span>
         <span id="refresh-hint" class="sr-only"></span>
       </div>
     </div>
@@ -434,7 +435,7 @@
       </div>
       <div class="modal-body">
         <div class="col-links" id="col-links"></div>
-        <p class="col-note">Numbeo figures are community-contributed estimates, not surveyed prices or an official index. Read them as a relative ballpark. Fairfax, VA stands in for Vienna, VA: the two share Fairfax County, and Numbeo has no separate Vienna town page. The healthcare links compare user satisfaction, not insurance premiums, and sample sizes vary widely by city, so check the contributor counts before trusting a gap.</p>
+        <p class="col-note"><span id="col-fx" hidden></span>Numbeo figures are community-contributed estimates, not surveyed prices or an official index. Read them as a relative ballpark. Fairfax, VA stands in for Vienna, VA: the two share Fairfax County, and Numbeo has no separate Vienna town page. The healthcare links compare user satisfaction, not insurance premiums, and sample sizes vary widely by city, so check the contributor counts before trusting a gap.</p>
       </div>
     </div>
   </div>
@@ -1259,6 +1260,47 @@
       }
     });
 
+    /* USD -> EUR from Frankfurter: no key, CORS open, and the rates are ECB
+       reference rates. The ECB publishes once per business day, so the date is
+       part of the value: over a weekend it is Friday's rate and calling it
+       "today" would be wrong. Absent on failure rather than an error banner:
+       the weather table does not depend on it. */
+    const FX_URL = "https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR";
+    let fxRate = null;
+
+    function formatFxDate(iso) {
+      /* Noon UTC: a bare date parses as midnight UTC and would read as the
+         previous day in the Americas. */
+      return new Date(iso + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+    }
+
+    async function loadFx() {
+      try {
+        const res = await fetch(FX_URL);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        if (!data || !data.rates || typeof data.rates.EUR !== "number") return;
+        fxRate = { eur: data.rates.EUR, date: data.date };
+        /* Euro first: a euro price on a Numbeo page is what gets read, and the
+           dollar amount is what the reader wants for it. */
+        const eurToUsd = "\u20ac1 = $" + (1 / fxRate.eur).toFixed(2);
+        const usdToEur = "$1 = \u20ac" + fxRate.eur.toFixed(2);
+        const bar = document.getElementById("fx-rate");
+        if (bar) {
+          bar.textContent = eurToUsd;
+          bar.title = "ECB reference rate, " + formatFxDate(fxRate.date) + " \u00b7 " + usdToEur + " \u00b7 before card fees and spreads";
+          bar.hidden = false;
+        }
+        const inModal = document.getElementById("col-fx");
+        if (inModal) {
+          inModal.textContent = "ECB reference rate, " + formatFxDate(fxRate.date) + ": " + eurToUsd + " (" + usdToEur + "). ";
+          inModal.hidden = false;
+        }
+      } catch (err) {
+        /* Leaves the rate out; weather still loads. */
+      }
+    }
+
     async function loadWeather() {
       const errorBox = document.getElementById("error-box");
       const updatedEl = document.getElementById("last-updated");
@@ -1351,6 +1393,7 @@
     if (hintInit) hintInit.textContent = REFRESH_LABEL;
     renderInitialSkeleton();
     loadWeather();
+    loadFx();
     setInterval(updateClocks, 1000);
     setInterval(loadWeather, REFRESH_MS);
   </script>
