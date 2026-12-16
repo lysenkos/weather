@@ -587,9 +587,10 @@
     let weatherResults = [];
     let currentUnit = "C";
 
-    /* Timer and tooltip both read this, so the wording cannot drift from it. */
+    /* Timer and tooltip both read this, so the wording cannot drift from it.
+       "Weather" is explicit: the FX rate below the bar has its own, daily date. */
     const REFRESH_MS = 900000;
-    const REFRESH_LABEL = "Auto-refreshes every " + Math.round(REFRESH_MS / 60000) + " minutes";
+    const REFRESH_LABEL = "Weather auto-refreshes every " + Math.round(REFRESH_MS / 60000) + " minutes";
 
     function toF(c) {
       return ((c * 9 / 5) + 32).toFixed(1);
@@ -817,6 +818,12 @@
           el.textContent = now.toLocaleTimeString("en-GB", { timeZone: loc.tz, hour: "2-digit", minute: "2-digit", hour12: false });
         }
       });
+      /* The ECB rate changes by the day, not on the 15-minute weather cycle.
+         Comparing calendar days here closes the overnight gap without adding
+         another interval. */
+      if (localDayKey(now) !== fxAttemptedDay) {
+        loadFx();
+      }
     }
 
     /* Which checkbox reveals a given group of extra locations. */
@@ -825,6 +832,39 @@
         return document.getElementById("region-toggle-usa").checked;
       }
       return document.getElementById("region-toggle").checked;
+    }
+
+    const REGION_STORAGE_KEYS = {
+      usa: "weather-region-usa",
+      other: "weather-region-other"
+    };
+
+    function saveRegions() {
+      const usa = document.getElementById("region-toggle-usa");
+      const other = document.getElementById("region-toggle");
+      try {
+        if (usa) localStorage.setItem(REGION_STORAGE_KEYS.usa, usa.checked ? "1" : "0");
+        if (other) localStorage.setItem(REGION_STORAGE_KEYS.other, other.checked ? "1" : "0");
+      } catch (e) {
+        /* storage may be unavailable; the checkboxes still work for this session */
+      }
+    }
+
+    function initRegions() {
+      const usa = document.getElementById("region-toggle-usa");
+      const other = document.getElementById("region-toggle");
+      let storedUsa = null;
+      let storedOther = null;
+      try {
+        storedUsa = localStorage.getItem(REGION_STORAGE_KEYS.usa);
+        storedOther = localStorage.getItem(REGION_STORAGE_KEYS.other);
+      } catch (e) {
+        storedUsa = null;
+        storedOther = null;
+      }
+      if (usa) usa.checked = storedUsa === "1";
+      if (other) other.checked = storedOther === "1";
+      toggleExtraRegions();
     }
 
     function toggleExtraRegions() {
@@ -838,6 +878,7 @@
           }
         }
       });
+      saveRegions();
     }
 
     function getAbsSummary(cityName) {
@@ -1267,6 +1308,13 @@
        the weather table does not depend on it. */
     const FX_URL = "https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR";
     let fxRate = null;
+    /* Local calendar day of the last attempt: prevents a failed fetch from being
+       retried every second, while still asking again when the day turns. */
+    let fxAttemptedDay = "";
+
+    function localDayKey(date) {
+      return date.getFullYear() + "-" + (date.getMonth() + 1) + "-" + date.getDate();
+    }
 
     function formatFxDate(iso) {
       /* Noon UTC: a bare date parses as midnight UTC and would read as the
@@ -1275,6 +1323,7 @@
     }
 
     async function loadFx() {
+      fxAttemptedDay = localDayKey(new Date());
       try {
         const res = await fetch(FX_URL);
         if (!res.ok) throw new Error("HTTP " + res.status);
@@ -1287,7 +1336,10 @@
         const usdToEur = "$1 = \u20ac" + fxRate.eur.toFixed(2);
         const bar = document.getElementById("fx-rate");
         if (bar) {
-          bar.textContent = eurToUsd;
+          /* Carry the rate's own date in the visible text, so it cannot be read
+             as belonging to the weather timestamp beside it. */
+          const dayShort = new Date(fxRate.date + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+          bar.textContent = "ECB " + dayShort + ": " + eurToUsd;
           bar.title = "ECB reference rate, " + formatFxDate(fxRate.date) + " \u00b7 " + usdToEur + " \u00b7 before card fees and spreads";
           bar.hidden = false;
         }
@@ -1374,7 +1426,7 @@
         renderWeatherRows();
 
         const now = new Date();
-        updatedEl.textContent = "Updated " + now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false });
+        updatedEl.textContent = "Weather updated " + now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false });
         /* Label stays HH:MM; the tooltip adds seconds, the only way to tell two
            refreshes in the same minute apart. */
         const exact = now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
@@ -1386,6 +1438,9 @@
     }
 
     initUnit();
+    /* Restore both region checkboxes before the first render, so rows are
+       built in the right visible/hidden state rather than flashing in. */
+    initRegions();
     /* Set before the first fetch resolves, so the period is described while loading. */
     const updatedInit = document.getElementById("last-updated");
     if (updatedInit) updatedInit.title = REFRESH_LABEL;
