@@ -14,6 +14,9 @@
 
     /* Top Header & Controls */
     .top-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.25rem; }
+    /* Title and rate share a line and a baseline: both are passive readouts, so
+       they read together, away from the controls that each do something. */
+    .title-group { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem 0.85rem; }
     h1 { margin: 0; font-size: 1.6rem; color: #111; }
     .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.85rem; }
     .filter-label { display: inline-flex; align-items: center; gap: 0.45rem; background: white; padding: 0.45rem 0.85rem; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 0.9rem; font-weight: 500; cursor: pointer; user-select: none; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
@@ -255,6 +258,29 @@
     .col-link .arrow { color: #94a3b8; flex-shrink: 0; }
     .col-note { margin: 0.55rem 1.25rem 1.1rem; font-size: 0.76rem; color: #64748b; line-height: 1.45; }
 
+    /* Localities Picker
+       A separate modal rather than expanding the top bar: 21 checkboxes would
+       crowd the controls, and the picker only matters while choosing. The tools
+       and footer stay sticky so All / None / the count stay reachable while the
+       list scrolls. While an individual selection is active the region checkboxes
+       are disabled rather than silently ignored; the footer's Region filters
+       button hands control back. */
+    .modal-box.locality-box { max-width: 440px; }
+    .locality-tools { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.8rem 1rem; background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
+    .locality-tools input[type="search"] { flex: 1 1 160px; min-width: 0; padding: 0.42rem 0.6rem; border: 1px solid #cbd5e1; border-radius: 7px; font: inherit; font-size: 0.88rem; }
+    .locality-tools .quiet-btn { padding: 0.38rem 0.7rem; font-size: 0.82rem; }
+    .locality-list { padding: 0.5rem 0.6rem; }
+    .locality-item { display: flex; align-items: center; gap: 0.55rem; padding: 0.36rem 0.5rem; border-radius: 6px; font-size: 0.9rem; cursor: pointer; }
+    .locality-item:hover { background: #f8fafc; }
+    .locality-item input { width: 16px; height: 16px; cursor: pointer; accent-color: #2c3e50; flex-shrink: 0; }
+    .locality-item .loc-country { color: #64748b; font-size: 0.78rem; margin-left: auto; flex-shrink: 0; }
+    .locality-none { padding: 0.8rem 0.6rem; font-size: 0.85rem; color: #64748b; }
+    .locality-footer { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.65rem 1rem; background: #f8fafc; border-top: 1px solid #e2e8f0; }
+    .locality-count { font-size: 0.8rem; color: #475569; font-variant-numeric: tabular-nums; }
+    .filter-label.is-disabled { opacity: 0.55; cursor: not-allowed; }
+    .filter-label.is-disabled input { cursor: not-allowed; }
+    .empty-locality { background: white; border: 1px solid #cbd5e1; border-radius: 10px; padding: 1rem 1.1rem; font-size: 0.9rem; color: #475569; margin-bottom: 1rem; }
+
     /* Mobile & Narrow Screen Responsive Cards */
     @media (max-width: 768px) {
       body { padding: 0.85rem; }
@@ -296,7 +322,10 @@
 <body>
   <div class="container">
     <div class="top-bar">
-      <h1>Current Weather</h1>
+      <div class="title-group">
+        <h1>Current Weather</h1>
+        <span id="fx-rate" class="updated-text" hidden></span>
+      </div>
       <div class="controls">
         <label class="filter-label" title="United States / Deutschland / Україна">
           <input type="checkbox" id="region-toggle-usa" onchange="toggleExtraRegions()">
@@ -306,6 +335,7 @@
           <input type="checkbox" id="region-toggle" onchange="toggleExtraRegions()">
           <span>ES / UZ / PT / TR / AE / IN</span>
         </label>
+        <button type="button" class="quiet-btn" id="locality-btn" onclick="openLocalityModal()" title="Choose which localities appear in the table">Localities</button>
         <div class="unit-toggle" role="group" aria-label="Temperature unit">
           <button type="button" id="unit-c" class="unit-btn active" onclick="setUnit('C')" aria-pressed="true" title="Show Celsius">°C</button>
           <button type="button" id="unit-f" class="unit-btn" onclick="setUnit('F')" aria-pressed="false" title="Show Fahrenheit">°F</button>
@@ -313,7 +343,6 @@
         <button class="refresh-btn" onclick="loadWeather(); loadFx()">Refresh</button>
         <button class="quiet-btn" onclick="openColModal()" title="Cost of living comparisons on Numbeo">Cost of Living</button>
         <span id="last-updated" class="updated-text">Loading...</span>
-        <span id="fx-rate" class="updated-text" hidden></span>
         <span id="refresh-hint" class="sr-only"></span>
       </div>
     </div>
@@ -332,6 +361,8 @@
       <button type="button" class="sort-chip" data-sort-key="abs" onclick="sortRows('abs')">Abs</button>
       <span id="sort-status" class="sort-status"></span>
     </div>
+
+    <div id="locality-empty" class="empty-locality" hidden>No localities selected. Open <strong>Localities</strong> to choose rows, or use <strong>Region filters</strong> there to return to the region checkboxes.</div>
 
     <table class="main-table">
       <thead>
@@ -436,6 +467,30 @@
       <div class="modal-body">
         <div class="col-links" id="col-links"></div>
         <p class="col-note"><span id="col-fx" hidden></span>Numbeo figures are community-contributed estimates, not surveyed prices or an official index. Read them as a relative ballpark. Fairfax, VA stands in for Vienna, VA: the two share Fairfax County, and Numbeo has no separate Vienna town page. The healthcare links compare user satisfaction, not insurance premiums, and sample sizes vary widely by city, so check the contributor counts before trusting a gap.</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="locality-modal" class="modal-backdrop" onclick="closeModalOnBackdrop(event, 'locality-modal')">
+    <div class="modal-box locality-box">
+      <div class="modal-header">
+        <div>
+          <span class="modal-title">Localities</span>
+          <span class="modal-sub">Which rows appear in the table</span>
+        </div>
+        <button class="close-btn" onclick="closeModal('locality-modal')" title="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="locality-tools">
+          <input id="locality-search" type="search" placeholder="Filter localities or countries" oninput="renderLocalityList()" aria-label="Filter localities">
+          <button type="button" class="quiet-btn" onclick="setAllLocalities(true)" title="Select every locality">All</button>
+          <button type="button" class="quiet-btn" onclick="setAllLocalities(false)" title="Select no localities">None</button>
+        </div>
+        <div id="locality-list" class="locality-list"></div>
+        <div class="locality-footer">
+          <span id="locality-count" class="locality-count"></span>
+          <button type="button" class="quiet-btn" id="locality-reset" onclick="resetLocalityOverride()" title="Drop the individual selection and let the region checkboxes decide" hidden>Region filters</button>
+        </div>
       </div>
     </div>
   </div>
@@ -872,17 +927,200 @@
     }
 
     function toggleExtraRegions() {
+      saveRegions();
+      applyVisibility();
+    }
+
+    /* Individual locality selection. null means the region checkboxes decide;
+       a Set of names means the picker has taken over for every row, including
+       the ones that are otherwise always shown. Names, not indices, are stored
+       so removing or reordering a locality cannot silently select the wrong row. */
+    const LOCALITY_STORAGE_KEY = "weather-localities";
+    let localityOverride = null;
+
+    const REGION_LABEL_TITLES = {
+      usa: "United States / Deutschland / Україна",
+      other: "España / Özbekiston / Portugal / Türkiye / UAE / India"
+    };
+
+    function isRowVisible(loc) {
+      if (localityOverride !== null) return localityOverride.has(loc.name);
+      return !loc.extra || isExtraVisible(loc);
+    }
+
+    function visibleLocalityCount() {
+      let count = 0;
+      LOCATIONS.forEach(function(loc) {
+        if (isRowVisible(loc)) count += 1;
+      });
+      return count;
+    }
+
+    function applyVisibility() {
       LOCATIONS.forEach(function(loc, idx) {
         const row = document.getElementById("row-" + idx);
-        if (row && loc.extra) {
-          if (isExtraVisible(loc)) {
-            row.classList.remove("hidden-region");
-          } else {
-            row.classList.add("hidden-region");
-          }
+        if (row) {
+          row.classList.toggle("hidden-region", !isRowVisible(loc));
         }
       });
-      saveRegions();
+
+      /* The region boxes are disabled, not silently ignored, while the picker
+         owns visibility; the tooltip points at the way back. */
+      const overrideActive = localityOverride !== null;
+      const usa = document.getElementById("region-toggle-usa");
+      const other = document.getElementById("region-toggle");
+      [[usa, REGION_LABEL_TITLES.usa], [other, REGION_LABEL_TITLES.other]].forEach(function(pair) {
+        const box = pair[0];
+        if (!box) return;
+        box.disabled = overrideActive;
+        const label = box.closest(".filter-label");
+        if (label) {
+          label.classList.toggle("is-disabled", overrideActive);
+          label.title = overrideActive
+            ? "Individual localities are selected — open Localities and choose Region filters to go back"
+            : pair[1];
+        }
+      });
+
+      const empty = document.getElementById("locality-empty");
+      if (empty) empty.hidden = visibleLocalityCount() !== 0;
+
+      updateLocalityButton();
+    }
+
+    function updateLocalityButton() {
+      const btn = document.getElementById("locality-btn");
+      if (!btn) return;
+      if (localityOverride === null) {
+        btn.textContent = "Localities";
+        btn.title = "Choose which localities appear in the table";
+      } else {
+        const count = visibleLocalityCount();
+        btn.textContent = "Localities (" + count + ")";
+        btn.title = "Individual selection active: " + count + " of " + LOCATIONS.length + " shown";
+      }
+    }
+
+    function saveLocalities() {
+      try {
+        if (localityOverride === null) {
+          localStorage.removeItem(LOCALITY_STORAGE_KEY);
+        } else {
+          localStorage.setItem(LOCALITY_STORAGE_KEY, JSON.stringify(Array.from(localityOverride)));
+        }
+      } catch (e) {
+        /* storage may be unavailable; the selection still works for this session */
+      }
+    }
+
+    function initLocalities() {
+      let stored = null;
+      try {
+        stored = localStorage.getItem(LOCALITY_STORAGE_KEY);
+      } catch (e) {
+        stored = null;
+      }
+      localityOverride = null;
+      if (stored) {
+        try {
+          const names = JSON.parse(stored);
+          if (Array.isArray(names)) {
+            const known = names.filter(function(name) {
+              return LOCATIONS.some(function(loc) { return loc.name === name; });
+            });
+            /* The stored list is authoritative even when empty: "none selected"
+               is a legitimate state, explained by the empty-state notice. Only
+               an unparseable value falls back to the region filters. */
+            localityOverride = new Set(known);
+          }
+        } catch (e) {
+          localityOverride = null;
+        }
+      }
+      applyVisibility();
+    }
+
+    function openLocalityModal() {
+      const search = document.getElementById("locality-search");
+      if (search) search.value = "";
+      renderLocalityList();
+      document.getElementById("locality-modal").classList.add("open");
+      if (search) search.focus();
+    }
+
+    function renderLocalityList() {
+      const host = document.getElementById("locality-list");
+      if (!host) return;
+      const searchEl = document.getElementById("locality-search");
+      const q = (searchEl ? searchEl.value : "").trim().toLowerCase();
+
+      const matches = LOCATIONS.filter(function(loc) {
+        if (!q) return true;
+        return loc.name.toLowerCase().indexOf(q) !== -1 || loc.country.toLowerCase().indexOf(q) !== -1;
+      });
+
+      if (!matches.length) {
+        host.innerHTML = '<div class="locality-none">No localities match.</div>';
+      } else {
+        host.innerHTML = matches.map(function(loc) {
+          const checked = localityOverride !== null ? localityOverride.has(loc.name) : isRowVisible(loc);
+          return '<label class="locality-item">' +
+            '<input type="checkbox" data-locality="' + loc.name + '"' + (checked ? ' checked' : '') + ' onchange="toggleLocality(this)">' +
+            '<span>' + loc.name + '</span>' +
+            '<span class="loc-country">' + loc.country + '</span>' +
+          '</label>';
+        }).join("");
+      }
+      updateLocalityFooter();
+    }
+
+    /* The first edit freezes whatever the region checkboxes were showing, then
+       flips the one locality the user touched, so the picker starts from what
+       is on screen rather than a blank slate. */
+    function toggleLocality(input) {
+      if (localityOverride === null) {
+        localityOverride = new Set();
+        LOCATIONS.forEach(function(loc) {
+          if (isRowVisible(loc)) localityOverride.add(loc.name);
+        });
+      }
+      const name = input.getAttribute("data-locality");
+      if (input.checked) {
+        localityOverride.add(name);
+      } else {
+        localityOverride.delete(name);
+      }
+      saveLocalities();
+      applyVisibility();
+      updateLocalityFooter();
+    }
+
+    function setAllLocalities(checked) {
+      localityOverride = new Set();
+      if (checked) {
+        LOCATIONS.forEach(function(loc) { localityOverride.add(loc.name); });
+      }
+      saveLocalities();
+      applyVisibility();
+      renderLocalityList();
+    }
+
+    /* Back to the region checkboxes: the picker stops overriding them and its
+       stored selection is removed, so the next visit starts from region state. */
+    function resetLocalityOverride() {
+      localityOverride = null;
+      saveLocalities();
+      applyVisibility();
+      renderLocalityList();
+    }
+
+    function updateLocalityFooter() {
+      const countEl = document.getElementById("locality-count");
+      if (countEl) {
+        countEl.textContent = visibleLocalityCount() + " of " + LOCATIONS.length + " shown";
+      }
+      const resetBtn = document.getElementById("locality-reset");
+      if (resetBtn) resetBtn.hidden = localityOverride === null;
     }
 
     function getAbsSummary(cityName) {
@@ -902,7 +1140,7 @@
 
       tbody.innerHTML = LOCATIONS.map(function(loc, idx) {
         const abs = getAbsSummary(loc.name);
-        const hiddenClass = (loc.extra && !isExtraVisible(loc)) ? "hidden-region" : "";
+        const hiddenClass = isRowVisible(loc) ? "" : "hidden-region";
         const skeleton = '<span class="skeleton"></span>';
         const item = (keepData && weatherResults[idx]) ? weatherResults[idx] : null;
         const cell = function(id, label, extraClass, body) {
@@ -940,6 +1178,7 @@
         '</tr>';
       }).join("");
 
+      applyVisibility();
       updateClocks();
       applySort();
     }
@@ -1302,6 +1541,7 @@
         closeModal("climate-modal");
         closeModal("daily-modal");
         closeModal("col-modal");
+        closeModal("locality-modal");
       }
     });
 
@@ -1445,6 +1685,9 @@
     /* Restore both region checkboxes before the first render, so rows are
        built in the right visible/hidden state rather than flashing in. */
     initRegions();
+    /* After initRegions: the picker's saved selection, when present, overrides
+       whatever the region boxes restored. */
+    initLocalities();
     /* Set before the first fetch resolves, so the period is described while loading. */
     const updatedInit = document.getElementById("last-updated");
     if (updatedInit) updatedInit.title = REFRESH_LABEL;
