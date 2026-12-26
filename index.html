@@ -19,9 +19,12 @@
     .title-group { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem 0.85rem; }
     h1 { margin: 0; font-size: 1.6rem; color: #111; }
     .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.85rem; }
-    .filter-label { display: inline-flex; align-items: center; gap: 0.45rem; background: white; padding: 0.45rem 0.85rem; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 0.9rem; font-weight: 500; cursor: pointer; user-select: none; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
-    .filter-label:hover { background: #f8fafc; }
-    .filter-label input { width: 16px; height: 16px; cursor: pointer; accent-color: #2c3e50; }
+    /* The reset is an explicit control rather than something the user has to
+       discover by clearing site data. */
+    .reset-btn { background: white; color: #475569; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0.38rem 0.6rem; font: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+    .reset-btn:hover { background: #f8fafc; color: #1e293b; }
+    .link-btn { background: none; border: none; padding: 0; font: inherit; color: #2563eb; font-weight: 600; text-decoration: underline; cursor: pointer; }
+    .link-btn:hover { color: #1d4ed8; }
     .refresh-btn { background: #2c3e50; color: white; border: none; border-radius: 8px; padding: 0.48rem 0.9rem; font-size: 0.88rem; font-weight: 600; cursor: pointer; transition: background 0.15s; }
     .refresh-btn:hover { background: #1e293b; }
     .updated-text { font-size: 0.82rem; color: #64748b; font-variant-numeric: tabular-nums; }
@@ -142,6 +145,14 @@
        focusable, so the country has to exist in the accessibility tree too. */
     .country { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
     .local-clock { font-size: 0.8rem; font-weight: 600; color: #475569; background: #f1f5f9; padding: 0.1rem 0.45rem; border-radius: 4px; font-variant-numeric: tabular-nums; flex-shrink: 0; }
+    /* Weather Icons
+       Inline sprite (see #wx-sprite) rather than image files, so the page stays
+       one self-contained document. The slot keeps a fixed 18px width during the
+       skeleton phase, so filling it in never shifts the city name. */
+    .wx-icon { width: 18px; height: 18px; flex-shrink: 0; display: block; }
+    .wx-icon-sm { width: 16px; height: 16px; }
+    .wx-slot { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; flex-shrink: 0; }
+    .wx-line { display: flex; align-items: center; gap: 0.4rem; }
 
     .toggle-btn { background: #e2e8f0; border: none; border-radius: 5px; width: 28px; height: 28px; font-family: monospace; font-weight: bold; font-size: 0.95rem; cursor: pointer; color: #1e293b; flex-shrink: 0; transition: background 0.15s; }
     .toggle-btn:hover { background: #cbd5e1; }
@@ -222,6 +233,8 @@
        date can never be stranded on a line of its own, and each is nowrap so it
        cannot break internally either. */
     table.popup-table td.day-cell { text-align: center; }
+    .day-main { display: inline-flex; align-items: center; gap: 0.45rem; }
+    .day-text { display: inline-flex; flex-direction: column; align-items: flex-start; }
     .day-name { display: block; font-weight: 600; color: #1e293b; white-space: nowrap; }
     .day-date { display: block; font-size: 0.75rem; font-weight: 500; color: #64748b; line-height: 1.25; white-space: nowrap; }
 
@@ -258,27 +271,17 @@
     .col-link .arrow { color: #94a3b8; flex-shrink: 0; }
     .col-note { margin: 0.55rem 1.25rem 1.1rem; font-size: 0.76rem; color: #64748b; line-height: 1.45; }
 
-    /* Localities Picker
-       A separate modal rather than expanding the top bar: 21 checkboxes would
-       crowd the controls, and the picker only matters while choosing. The tools
-       and footer stay sticky so All / None / the count stay reachable while the
-       list scrolls. While an individual selection is active the region checkboxes
-       are disabled rather than silently ignored; the footer's Region filters
-       button hands control back. */
-    .modal-box.locality-box { max-width: 440px; }
-    .locality-tools { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 0.5rem; padding: 0.8rem 1rem; background: #f8fafc; border-bottom: 1px solid #e2e8f0; }
-    .locality-tools input[type="search"] { flex: 1 1 160px; min-width: 0; padding: 0.42rem 0.6rem; border: 1px solid #cbd5e1; border-radius: 7px; font: inherit; font-size: 0.88rem; }
-    .locality-tools .quiet-btn { padding: 0.38rem 0.7rem; font-size: 0.82rem; }
-    .locality-list { padding: 0.5rem 0.6rem; }
-    .locality-item { display: flex; align-items: center; gap: 0.55rem; padding: 0.36rem 0.5rem; border-radius: 6px; font-size: 0.9rem; cursor: pointer; }
+    /* Localities panel: checkboxes, so the selection is visible without
+       modifier-click and the reset sits beside it. */
+    .modal-box.locality-box { max-width: 380px; }
+    .locality-list { padding: 0.5rem 0.75rem; }
+    .locality-item { display: flex; align-items: center; gap: 0.6rem; padding: 0.42rem 0.5rem; border-radius: 6px; font-size: 0.92rem; color: #1e293b; cursor: pointer; }
     .locality-item:hover { background: #f8fafc; }
-    .locality-item input { width: 16px; height: 16px; cursor: pointer; accent-color: #2c3e50; flex-shrink: 0; }
-    .locality-item .loc-country { color: #64748b; font-size: 0.78rem; margin-left: auto; flex-shrink: 0; }
-    .locality-none { padding: 0.8rem 0.6rem; font-size: 0.85rem; color: #64748b; }
-    .locality-footer { position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.65rem 1rem; background: #f8fafc; border-top: 1px solid #e2e8f0; }
-    .locality-count { font-size: 0.8rem; color: #475569; font-variant-numeric: tabular-nums; }
-    .filter-label.is-disabled { opacity: 0.55; cursor: not-allowed; }
-    .filter-label.is-disabled input { cursor: not-allowed; }
+    .locality-item input { width: 1rem; height: 1rem; accent-color: #2c3e50; cursor: pointer; flex-shrink: 0; }
+    .locality-footer { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem; border-top: 1px solid #e2e8f0; background: #f8fafc; }
+    .locality-count { font-size: 0.8rem; color: #64748b; font-variant-numeric: tabular-nums; }
+    .locality-footer-actions { display: flex; gap: 0.5rem; }
+
     .empty-locality { background: white; border: 1px solid #cbd5e1; border-radius: 10px; padding: 1rem 1.1rem; font-size: 0.9rem; color: #475569; margin-bottom: 1rem; }
 
     /* Mobile & Narrow Screen Responsive Cards */
@@ -327,15 +330,7 @@
         <span id="fx-rate" class="updated-text" hidden></span>
       </div>
       <div class="controls">
-        <label class="filter-label" title="United States / Deutschland / Україна">
-          <input type="checkbox" id="region-toggle-usa" onchange="toggleExtraRegions()">
-          <span>US / DE / UA</span>
-        </label>
-        <label class="filter-label" title="España / Özbekiston / Portugal / Türkiye / UAE / India">
-          <input type="checkbox" id="region-toggle" onchange="toggleExtraRegions()">
-          <span>ES / UZ / PT / TR / AE / IN</span>
-        </label>
-        <button type="button" class="quiet-btn" id="locality-btn" onclick="openLocalityModal()" title="Choose which localities appear in the table">Localities</button>
+        <button type="button" id="locality-btn" class="quiet-btn" onclick="openLocalityModal()" title="Choose which localities appear in the table">Localities (<span id="locality-btn-count">0</span>)</button>
         <div class="unit-toggle" role="group" aria-label="Temperature unit">
           <button type="button" id="unit-c" class="unit-btn active" onclick="setUnit('C')" aria-pressed="true" title="Show Celsius">°C</button>
           <button type="button" id="unit-f" class="unit-btn" onclick="setUnit('F')" aria-pressed="false" title="Show Fahrenheit">°F</button>
@@ -362,7 +357,7 @@
       <span id="sort-status" class="sort-status"></span>
     </div>
 
-    <div id="locality-empty" class="empty-locality" hidden>No localities selected. Open <strong>Localities</strong> to choose rows, or use <strong>Region filters</strong> there to return to the region checkboxes.</div>
+    <div id="locality-empty" class="empty-locality" hidden>No localities selected. Open Localities in the top bar and tick a few, or <button type="button" class="link-btn" onclick="resetLocalities()">reset to defaults</button>.</div>
 
     <table class="main-table">
       <thead>
@@ -476,24 +471,175 @@
       <div class="modal-header">
         <div>
           <span class="modal-title">Localities</span>
-          <span class="modal-sub">Which rows appear in the table</span>
+          <span class="modal-sub">Tick the places to show in the table</span>
         </div>
         <button class="close-btn" onclick="closeModal('locality-modal')" title="Close">&times;</button>
       </div>
       <div class="modal-body">
-        <div class="locality-tools">
-          <input id="locality-search" type="search" placeholder="Filter localities or countries" oninput="renderLocalityList()" aria-label="Filter localities">
-          <button type="button" class="quiet-btn" onclick="setAllLocalities(true)" title="Select every locality">All</button>
-          <button type="button" class="quiet-btn" onclick="setAllLocalities(false)" title="Select no localities">None</button>
-        </div>
-        <div id="locality-list" class="locality-list"></div>
-        <div class="locality-footer">
-          <span id="locality-count" class="locality-count"></span>
-          <button type="button" class="quiet-btn" id="locality-reset" onclick="resetLocalityOverride()" title="Drop the individual selection and let the region checkboxes decide" hidden>Region filters</button>
-        </div>
+        <div class="locality-list" id="locality-list" role="group" aria-label="Localities shown in the table"></div>
+      </div>
+      <div class="locality-footer">
+        <span id="locality-count" class="locality-count">0 selected</span>
+        <span class="locality-footer-actions">
+          <button type="button" id="locality-action-btn" class="reset-btn" onclick="onLocalityFooterAction()">Reset to defaults</button>
+          <button type="button" class="refresh-btn" onclick="closeModal('locality-modal')">Done</button>
+        </span>
       </div>
     </div>
   </div>
+
+  <!-- Weather icons for the icon sprite. Hidden and zero-sized; the scripts
+       reference each <symbol> by id through <use>. All paths share a 24x24
+       viewBox, so a single viewBox on the referencing <svg> scales them. -->
+  <svg id="wx-sprite" aria-hidden="true" focusable="false" style="position: absolute; width: 0; height: 0; overflow: hidden;">
+    <symbol id="wx-clearsky-day" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="4.2" fill="#f59e0b"/>
+      <g stroke="#f59e0b" stroke-width="1.8" stroke-linecap="round">
+        <line x1="12" y1="4.5" x2="12" y2="6.5"/>
+        <line x1="12" y1="17.5" x2="12" y2="19.5"/>
+        <line x1="4.5" y1="12" x2="6.5" y2="12"/>
+        <line x1="17.5" y1="12" x2="19.5" y2="12"/>
+        <line x1="8.1" y1="8.1" x2="6.7" y2="6.7"/>
+        <line x1="15.9" y1="8.1" x2="17.3" y2="6.7"/>
+        <line x1="8.1" y1="15.9" x2="6.7" y2="17.3"/>
+        <line x1="15.9" y1="15.9" x2="17.3" y2="17.3"/>
+      </g>
+    </symbol>
+    <symbol id="wx-clearsky-night" viewBox="0 0 24 24">
+      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" fill="#64748b"/>
+    </symbol>
+    <symbol id="wx-fair-day" viewBox="0 0 24 24">
+      <circle cx="10" cy="9.5" r="4" fill="#f59e0b"/>
+      <g stroke="#f59e0b" stroke-width="1.6" stroke-linecap="round">
+        <line x1="10" y1="2.5" x2="10" y2="4.4"/>
+        <line x1="10" y1="14.6" x2="10" y2="16.5"/>
+        <line x1="3" y1="9.5" x2="4.9" y2="9.5"/>
+        <line x1="15.1" y1="9.5" x2="17" y2="9.5"/>
+        <line x1="5.05" y1="4.55" x2="6.4" y2="5.9"/>
+        <line x1="13.6" y1="13.1" x2="14.95" y2="14.45"/>
+        <line x1="5.05" y1="14.45" x2="6.4" y2="13.1"/>
+        <line x1="13.6" y1="5.9" x2="14.95" y2="4.55"/>
+      </g>
+      <g transform="translate(10.5 11.5) scale(0.52)">
+        <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" fill="#94a3b8"/>
+      </g>
+    </symbol>
+    <symbol id="wx-fair-night" viewBox="0 0 24 24">
+      <g transform="translate(1.5 1) scale(0.72)">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" fill="#64748b"/>
+      </g>
+      <g transform="translate(10.5 11.5) scale(0.52)">
+        <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" fill="#94a3b8"/>
+      </g>
+    </symbol>
+    <symbol id="wx-partlycloudy-day" viewBox="0 0 24 24">
+      <circle cx="8.5" cy="8.5" r="3" fill="#f59e0b"/>
+      <g stroke="#f59e0b" stroke-width="1.5" stroke-linecap="round">
+        <line x1="8.5" y1="2.5" x2="8.5" y2="3.9"/>
+        <line x1="8.5" y1="13.1" x2="8.5" y2="14.5"/>
+        <line x1="2.5" y1="8.5" x2="3.9" y2="8.5"/>
+        <line x1="13.1" y1="8.5" x2="14.5" y2="8.5"/>
+        <line x1="4.25" y1="4.25" x2="5.25" y2="5.25"/>
+        <line x1="11.75" y1="11.75" x2="12.75" y2="12.75"/>
+        <line x1="4.25" y1="12.75" x2="5.25" y2="11.75"/>
+        <line x1="11.75" y1="5.25" x2="12.75" y2="4.25"/>
+      </g>
+      <g transform="translate(6.5 6) scale(0.75)">
+        <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" fill="#94a3b8"/>
+      </g>
+    </symbol>
+    <symbol id="wx-partlycloudy-night" viewBox="0 0 24 24">
+      <g transform="translate(0.5 0) scale(0.75)">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" fill="#64748b"/>
+      </g>
+      <g transform="translate(6.5 6) scale(0.75)">
+        <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" fill="#94a3b8"/>
+      </g>
+    </symbol>
+    <symbol id="wx-cloudy" viewBox="0 0 24 24">
+      <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" fill="#94a3b8" transform="translate(0 0.5)"/>
+    </symbol>
+    <symbol id="wx-fog" viewBox="0 0 24 24">
+      <g transform="translate(2.5 0) scale(0.78)">
+        <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" fill="#94a3b8"/>
+      </g>
+      <g stroke="#94a3b8" stroke-width="1.6" stroke-linecap="round">
+        <line x1="5" y1="18.2" x2="19" y2="18.2"/>
+        <line x1="7.5" y1="21" x2="16.5" y2="21"/>
+      </g>
+    </symbol>
+    <symbol id="wx-lightrain" viewBox="0 0 24 24">
+      <g transform="translate(2.5 -0.5) scale(0.82)">
+        <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" fill="#94a3b8"/>
+      </g>
+      <g stroke="#3b82f6" stroke-width="1.8" stroke-linecap="round">
+        <line x1="9.5" y1="18.5" x2="8.6" y2="21.3"/>
+        <line x1="15" y1="18.5" x2="14.1" y2="21.3"/>
+      </g>
+    </symbol>
+    <symbol id="wx-rain" viewBox="0 0 24 24">
+      <g transform="translate(2.5 -0.5) scale(0.82)">
+        <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" fill="#94a3b8"/>
+      </g>
+      <g stroke="#3b82f6" stroke-width="1.8" stroke-linecap="round">
+        <line x1="8.5" y1="18.5" x2="7.6" y2="21.5"/>
+        <line x1="12.5" y1="18.5" x2="11.6" y2="21.5"/>
+        <line x1="16.5" y1="18.5" x2="15.6" y2="21.5"/>
+      </g>
+    </symbol>
+    <symbol id="wx-heavyrain" viewBox="0 0 24 24">
+      <g transform="translate(2.5 -1) scale(0.78)">
+        <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" fill="#64748b"/>
+      </g>
+      <g stroke="#2563eb" stroke-width="1.9" stroke-linecap="round">
+        <line x1="7.5" y1="17.8" x2="6.4" y2="21.5"/>
+        <line x1="11" y1="17.8" x2="9.9" y2="21.5"/>
+        <line x1="14.5" y1="17.8" x2="13.4" y2="21.5"/>
+        <line x1="18" y1="17.8" x2="16.9" y2="21.5"/>
+      </g>
+    </symbol>
+    <symbol id="wx-sleet" viewBox="0 0 24 24">
+      <g transform="translate(2.5 -0.5) scale(0.82)">
+        <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" fill="#94a3b8"/>
+      </g>
+      <g stroke="#3b82f6" stroke-width="1.8" stroke-linecap="round">
+        <line x1="9" y1="18.5" x2="8.1" y2="21.3"/>
+      </g>
+      <g fill="#93c5fd">
+        <circle cx="14" cy="19.4" r="1.2"/>
+        <circle cx="17" cy="21" r="1.2"/>
+      </g>
+    </symbol>
+    <symbol id="wx-snow" viewBox="0 0 24 24">
+      <g transform="translate(2.5 -0.5) scale(0.82)">
+        <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" fill="#94a3b8"/>
+      </g>
+      <g fill="#93c5fd">
+        <circle cx="8.5" cy="19" r="1.25"/>
+        <circle cx="12.5" cy="21" r="1.25"/>
+        <circle cx="16.5" cy="19" r="1.25"/>
+      </g>
+    </symbol>
+    <symbol id="wx-heavysnow" viewBox="0 0 24 24">
+      <g transform="translate(2.5 -1) scale(0.78)">
+        <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" fill="#94a3b8"/>
+      </g>
+      <g fill="#93c5fd">
+        <circle cx="7.5" cy="18" r="1.15"/>
+        <circle cx="11.2" cy="19.4" r="1.15"/>
+        <circle cx="14.9" cy="18" r="1.15"/>
+        <circle cx="18.3" cy="19.4" r="1.15"/>
+        <circle cx="9.5" cy="21.4" r="1.15"/>
+        <circle cx="16.5" cy="21.4" r="1.15"/>
+      </g>
+    </symbol>
+    <symbol id="wx-thunder" viewBox="0 0 24 24">
+      <g transform="translate(2.5 -1) scale(0.78)">
+        <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" fill="#64748b"/>
+      </g>
+      <path d="M12.8 15.2l-2.4 4.4h2.1l-1.1 3.7 4.4-5.3h-2.2l1.3-2.8z" fill="#f59e0b"/>
+    </symbol>
+  </svg>
 
   <script>
     const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -804,6 +950,98 @@
       return new Date(isoString).toLocaleDateString("en-CA", { timeZone: timeZone, year: "numeric", month: "2-digit", day: "2-digit" });
     }
 
+    /* Hour of day in the location's own time zone, 0-23. Only used to pick the
+       daytime symbol for a daily row. */
+    function localHour24(isoString, timeZone) {
+      const parts = new Intl.DateTimeFormat("en-GB", { timeZone: timeZone, hour: "2-digit", hour12: false }).formatToParts(new Date(isoString));
+      for (let i = 0; i < parts.length; i++) {
+        if (parts[i].type === "hour") return Number(parts[i].value) % 24;
+      }
+      return 0;
+    }
+
+    /* met.no sends a symbol_code like "partlycloudy_day" on every timeseries
+       entry. The suffix only changes the sky icons (clear, fair, partly
+       cloudy), which have separate day and night symbols; the rest are
+       day-neutral. Every id returned here has a matching <symbol> in
+       #wx-sprite. */
+    const WX_SYMBOL_KIND = {
+      clearsky: "clearsky",
+      fair: "fair",
+      partlycloudy: "partlycloudy",
+      cloudy: "cloudy",
+      fog: "fog",
+      lightrain: "lightrain",
+      lightrainshowers: "lightrain",
+      rain: "rain",
+      rainshowers: "rain",
+      heavyrain: "heavyrain",
+      heavyrainshowers: "heavyrain",
+      lightsleet: "sleet",
+      lightsleetshowers: "sleet",
+      sleet: "sleet",
+      sleetshowers: "sleet",
+      lightsnow: "snow",
+      lightsnowshowers: "snow",
+      snow: "snow",
+      snowshowers: "snow",
+      heavysnow: "heavysnow",
+      heavysnowshowers: "heavysnow",
+      rainandthunder: "thunder",
+      rainshowersandthunder: "thunder",
+      lightrainshowersandthunder: "thunder",
+      heavyrainandthunder: "thunder",
+      sleetandthunder: "thunder",
+      sleetshowersandthunder: "thunder",
+      snowandthunder: "thunder",
+      snowshowersandthunder: "thunder"
+    };
+
+    const WX_LABELS = {
+      clearsky: "Clear sky",
+      fair: "Fair",
+      partlycloudy: "Partly cloudy",
+      cloudy: "Cloudy",
+      fog: "Fog",
+      lightrain: "Light rain",
+      rain: "Rain",
+      heavyrain: "Heavy rain",
+      sleet: "Sleet",
+      snow: "Snow",
+      heavysnow: "Heavy snow",
+      thunder: "Thunder"
+    };
+
+    function wxIconInfo(symbolCode) {
+      const code = String(symbolCode || "").toLowerCase();
+      const underscore = code.indexOf("_");
+      const base = underscore === -1 ? code : code.slice(0, underscore);
+      const suffix = underscore === -1 ? "" : code.slice(underscore + 1);
+
+      let kind = WX_SYMBOL_KIND[base];
+      if (!kind) {
+        /* Unknown or newly added symbol: read the words in it, so a rain code
+           still shows rain instead of a blank slot. */
+        if (base.indexOf("thunder") !== -1) kind = "thunder";
+        else if (base.indexOf("snow") !== -1) kind = base.indexOf("heavy") === 0 ? "heavysnow" : "snow";
+        else if (base.indexOf("sleet") !== -1) kind = "sleet";
+        else if (base.indexOf("rain") !== -1) kind = base.indexOf("heavy") === 0 ? "heavyrain" : base.indexOf("light") === 0 ? "lightrain" : "rain";
+        else kind = "cloudy";
+      }
+
+      const night = suffix === "night";
+      const dayAware = kind === "clearsky" || kind === "fair" || kind === "partlycloudy";
+      return {
+        id: "wx-" + kind + (dayAware ? (night ? "-night" : "-day") : ""),
+        label: WX_LABELS[kind]
+      };
+    }
+
+    function wxIconHtml(symbolCode, small) {
+      const info = wxIconInfo(symbolCode);
+      return '<svg class="wx-icon' + (small ? ' wx-icon-sm' : '') + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false" title="' + info.label + '"><use href="#' + info.id + '"></use></svg>';
+    }
+
     function buildDailyForecast(series, timeZone) {
       const order = [];
       const days = {};
@@ -820,9 +1058,26 @@
             day: parts.day,
             tempsC: [],
             feelsC: [],
-            humidity: []
+            humidity: [],
+            symbol: "",
+            symbolDistance: 99
           };
           order.push(key);
+        }
+
+        /* One icon per day: the symbol whose entry sits closest to local noon,
+           so the row shows the daytime sky rather than midnight's. The 6-hour
+           block is the natural source for a whole-day row; the 1-hour block
+           covers the last partial day of the series, where next_6_hours runs
+           out. */
+        const next6 = entry.data.next_6_hours;
+        const next1 = entry.data.next_1_hours;
+        const symbol = (next6 && next6.summary && next6.summary.symbol_code) ||
+          (next1 && next1.summary && next1.summary.symbol_code) || "";
+        const noonDistance = Math.abs(localHour24(entry.time, timeZone) - 12);
+        if (symbol && noonDistance < days[key].symbolDistance) {
+          days[key].symbol = symbol;
+          days[key].symbolDistance = noonDistance;
         }
 
         const tempC = details.air_temperature;
@@ -850,6 +1105,7 @@
         return {
           dayName: dayName,
           dayDate: dayDate,
+          symbol: day.symbol,
           maxC: Math.round(maxC),
           minC: Math.round(minC),
           maxF: toFInt(maxC),
@@ -879,67 +1135,16 @@
       }
     }
 
-    /* Which checkbox reveals a given group of extra locations. */
-    function isExtraVisible(loc) {
-      if (loc.extraGroup === "usa") {
-        return document.getElementById("region-toggle-usa").checked;
-      }
-      return document.getElementById("region-toggle").checked;
-    }
-
-    const REGION_STORAGE_KEYS = {
-      usa: "weather-region-usa",
-      other: "weather-region-other"
-    };
-
-    function saveRegions() {
-      const usa = document.getElementById("region-toggle-usa");
-      const other = document.getElementById("region-toggle");
-      try {
-        if (usa) localStorage.setItem(REGION_STORAGE_KEYS.usa, usa.checked ? "1" : "0");
-        if (other) localStorage.setItem(REGION_STORAGE_KEYS.other, other.checked ? "1" : "0");
-      } catch (e) {
-        /* storage may be unavailable; the checkboxes still work for this session */
-      }
-    }
-
-    function initRegions() {
-      const usa = document.getElementById("region-toggle-usa");
-      const other = document.getElementById("region-toggle");
-      let storedUsa = null;
-      let storedOther = null;
-      try {
-        storedUsa = localStorage.getItem(REGION_STORAGE_KEYS.usa);
-        storedOther = localStorage.getItem(REGION_STORAGE_KEYS.other);
-      } catch (e) {
-        storedUsa = null;
-        storedOther = null;
-      }
-      if (usa) usa.checked = storedUsa === "1";
-      if (other) other.checked = storedOther === "1";
-      toggleExtraRegions();
-    }
-
-    function toggleExtraRegions() {
-      saveRegions();
-      applyVisibility();
-    }
-
-    /* Individual locality selection. null means the region checkboxes decide;
-       a Set of names means the picker has taken over for every row, including
-       the ones that are otherwise always shown. Names, not indices, are stored
-       so removing or reordering a locality cannot silently select the wrong row. */
+    /* Which localities appear in the table, chosen from the multi-select in the
+       top bar. Kept as a Set of names, so removing or reordering a locality
+       cannot silently select the wrong row. An empty selection is a legitimate
+       state and is explained by the empty-state notice. */
     const LOCALITY_STORAGE_KEY = "weather-localities";
-    let localityOverride = null;
-
-    const REGION_LABEL_TITLES = {
-      usa: "United States / Deutschland / Україна",
-      other: "España / Özbekiston / Portugal / Türkiye / UAE / India"
-    };
+    const DEFAULT_LOCALITIES = ["Annapolis, MD", "Denver, CO", "Vienna, VA", "Ostia", "Златни пясъци", "Goa"];
+    let selectedLocalities = new Set(DEFAULT_LOCALITIES);
 
     function isRowVisible(loc) {
-      if (localityOverride !== null) return localityOverride.has(loc.name);
-      return !loc.extra || isExtraVisible(loc);
+      return selectedLocalities.has(loc.name);
     }
 
     function visibleLocalityCount() {
@@ -950,61 +1155,53 @@
       return count;
     }
 
-    function applyVisibility() {
-      LOCATIONS.forEach(function(loc, idx) {
-        const row = document.getElementById("row-" + idx);
-        if (row) {
-          row.classList.toggle("hidden-region", !isRowVisible(loc));
-        }
-      });
-
-      /* The region boxes are disabled, not silently ignored, while the picker
-         owns visibility; the tooltip points at the way back. */
-      const overrideActive = localityOverride !== null;
-      const usa = document.getElementById("region-toggle-usa");
-      const other = document.getElementById("region-toggle");
-      [[usa, REGION_LABEL_TITLES.usa], [other, REGION_LABEL_TITLES.other]].forEach(function(pair) {
-        const box = pair[0];
-        if (!box) return;
-        box.disabled = overrideActive;
-        const label = box.closest(".filter-label");
-        if (label) {
-          label.classList.toggle("is-disabled", overrideActive);
-          label.title = overrideActive
-            ? "Individual localities are selected — open Localities and choose Region filters to go back"
-            : pair[1];
-        }
-      });
-
-      const empty = document.getElementById("locality-empty");
-      if (empty) empty.hidden = visibleLocalityCount() !== 0;
-
-      updateLocalityButton();
-    }
-
-    function updateLocalityButton() {
-      const btn = document.getElementById("locality-btn");
-      if (!btn) return;
-      if (localityOverride === null) {
-        btn.textContent = "Localities";
-        btn.title = "Choose which localities appear in the table";
-      } else {
-        const count = visibleLocalityCount();
-        btn.textContent = "Localities (" + count + ")";
-        btn.title = "Individual selection active: " + count + " of " + LOCATIONS.length + " shown";
-      }
-    }
-
     function saveLocalities() {
       try {
-        if (localityOverride === null) {
-          localStorage.removeItem(LOCALITY_STORAGE_KEY);
-        } else {
-          localStorage.setItem(LOCALITY_STORAGE_KEY, JSON.stringify(Array.from(localityOverride)));
-        }
+        localStorage.setItem(LOCALITY_STORAGE_KEY, JSON.stringify(Array.from(selectedLocalities)));
       } catch (e) {
         /* storage may be unavailable; the selection still works for this session */
       }
+    }
+
+    function buildLocalityList() {
+      const list = document.getElementById("locality-list");
+      if (!list) return;
+      list.innerHTML = LOCATIONS.map(function(loc, idx) {
+        const checked = selectedLocalities.has(loc.name) ? ' checked' : '';
+        return '<label class="locality-item" for="locality-check-' + idx + '">' +
+          '<input type="checkbox" id="locality-check-' + idx + '" value="' + loc.name + '"' + checked + ' onchange="onLocalityCheckChange()">' +
+          '<span>' + loc.name + '</span>' +
+        '</label>';
+      }).join("");
+      updateLocalityCount();
+    }
+
+    function isDefaultLocalitySelection() {
+      if (selectedLocalities.size !== DEFAULT_LOCALITIES.length) return false;
+      return DEFAULT_LOCALITIES.every(function(name) {
+        return selectedLocalities.has(name);
+      });
+    }
+
+    function updateLocalityCount() {
+      const count = visibleLocalityCount();
+      const btnCount = document.getElementById("locality-btn-count");
+      if (btnCount) btnCount.textContent = String(count);
+      const modalCount = document.getElementById("locality-count");
+      if (modalCount) modalCount.textContent = count === 1 ? "1 selected" : count + " selected";
+      /* A reset while the defaults are already selected would do nothing, so in
+         that state the button offers the action that does have an effect. */
+      const actionBtn = document.getElementById("locality-action-btn");
+      if (actionBtn) {
+        const atDefaults = isDefaultLocalitySelection();
+        actionBtn.textContent = atDefaults ? "Clear all" : "Reset to defaults";
+        actionBtn.title = atDefaults ? "Uncheck every locality" : "Restore the default localities";
+      }
+    }
+
+    function openLocalityModal() {
+      buildLocalityList();
+      document.getElementById("locality-modal").classList.add("open");
     }
 
     function initLocalities() {
@@ -1014,7 +1211,7 @@
       } catch (e) {
         stored = null;
       }
-      localityOverride = null;
+      selectedLocalities = new Set(DEFAULT_LOCALITIES);
       if (stored) {
         try {
           const names = JSON.parse(stored);
@@ -1024,97 +1221,61 @@
             });
             /* The stored list is authoritative even when empty: "none selected"
                is a legitimate state, explained by the empty-state notice. Only
-               an unparseable value falls back to the region filters. */
-            localityOverride = new Set(known);
+               an unparseable value falls back to the defaults. */
+            selectedLocalities = new Set(known);
           }
         } catch (e) {
-          localityOverride = null;
+          selectedLocalities = new Set(DEFAULT_LOCALITIES);
         }
       }
+      buildLocalityList();
       applyVisibility();
     }
 
-    function openLocalityModal() {
-      const search = document.getElementById("locality-search");
-      if (search) search.value = "";
-      renderLocalityList();
-      document.getElementById("locality-modal").classList.add("open");
-      if (search) search.focus();
+    function onLocalityCheckChange() {
+      const boxes = document.querySelectorAll("#locality-list input[type=checkbox]");
+      selectedLocalities = new Set();
+      Array.prototype.forEach.call(boxes, function(box) {
+        if (box.checked) selectedLocalities.add(box.value);
+      });
+      saveLocalities();
+      applyVisibility();
+      updateLocalityCount();
     }
 
-    function renderLocalityList() {
-      const host = document.getElementById("locality-list");
-      if (!host) return;
-      const searchEl = document.getElementById("locality-search");
-      const q = (searchEl ? searchEl.value : "").trim().toLowerCase();
+    function resetLocalities() {
+      selectedLocalities = new Set(DEFAULT_LOCALITIES);
+      saveLocalities();
+      buildLocalityList();
+      applyVisibility();
+    }
 
-      const matches = LOCATIONS.filter(function(loc) {
-        if (!q) return true;
-        return loc.name.toLowerCase().indexOf(q) !== -1 || loc.country.toLowerCase().indexOf(q) !== -1;
+    function clearLocalities() {
+      selectedLocalities = new Set();
+      saveLocalities();
+      buildLocalityList();
+      applyVisibility();
+    }
+
+    function onLocalityFooterAction() {
+      if (isDefaultLocalitySelection()) {
+        clearLocalities();
+      } else {
+        resetLocalities();
+      }
+    }
+
+    function applyVisibility() {
+      LOCATIONS.forEach(function(loc, idx) {
+        const row = document.getElementById("row-" + idx);
+        if (row) {
+          row.classList.toggle("hidden-region", !isRowVisible(loc));
+        }
       });
 
-      if (!matches.length) {
-        host.innerHTML = '<div class="locality-none">No localities match.</div>';
-      } else {
-        host.innerHTML = matches.map(function(loc) {
-          const checked = localityOverride !== null ? localityOverride.has(loc.name) : isRowVisible(loc);
-          return '<label class="locality-item">' +
-            '<input type="checkbox" data-locality="' + loc.name + '"' + (checked ? ' checked' : '') + ' onchange="toggleLocality(this)">' +
-            '<span>' + loc.name + '</span>' +
-            '<span class="loc-country">' + loc.country + '</span>' +
-          '</label>';
-        }).join("");
-      }
-      updateLocalityFooter();
-    }
-
-    /* The first edit freezes whatever the region checkboxes were showing, then
-       flips the one locality the user touched, so the picker starts from what
-       is on screen rather than a blank slate. */
-    function toggleLocality(input) {
-      if (localityOverride === null) {
-        localityOverride = new Set();
-        LOCATIONS.forEach(function(loc) {
-          if (isRowVisible(loc)) localityOverride.add(loc.name);
-        });
-      }
-      const name = input.getAttribute("data-locality");
-      if (input.checked) {
-        localityOverride.add(name);
-      } else {
-        localityOverride.delete(name);
-      }
-      saveLocalities();
-      applyVisibility();
-      updateLocalityFooter();
-    }
-
-    function setAllLocalities(checked) {
-      localityOverride = new Set();
-      if (checked) {
-        LOCATIONS.forEach(function(loc) { localityOverride.add(loc.name); });
-      }
-      saveLocalities();
-      applyVisibility();
-      renderLocalityList();
-    }
-
-    /* Back to the region checkboxes: the picker stops overriding them and its
-       stored selection is removed, so the next visit starts from region state. */
-    function resetLocalityOverride() {
-      localityOverride = null;
-      saveLocalities();
-      applyVisibility();
-      renderLocalityList();
-    }
-
-    function updateLocalityFooter() {
-      const countEl = document.getElementById("locality-count");
-      if (countEl) {
-        countEl.textContent = visibleLocalityCount() + " of " + LOCATIONS.length + " shown";
-      }
-      const resetBtn = document.getElementById("locality-reset");
-      if (resetBtn) resetBtn.hidden = localityOverride === null;
+      const empty = document.getElementById("locality-empty");
+      if (empty) empty.hidden = visibleLocalityCount() !== 0;
+      updateLocalityCount();
     }
 
     function getAbsSummary(cityName) {
@@ -1153,6 +1314,7 @@
             '<div class="loc-cell">' +
               '<button class="toggle-btn" onclick="openHourlyModal(' + idx + ')" title="24-hour forecast">[+]</button>' +
               '<div class="loc-info" title="' + loc.country + '">' +
+                '<span id="wx-icon-' + idx + '" class="wx-slot">' + (item ? wxIconHtml(item.symbol) : '') + '</span>' +
                 '<span class="city">' + loc.name + '</span>' +
                 '<span class="country">' + loc.country + '</span>' +
                 '<span id="clock-' + idx + '" class="local-clock">--:--</span>' +
@@ -1186,6 +1348,7 @@
         const humEl = document.getElementById("hum-" + idx);
         const todayEl = document.getElementById("today-" + idx);
         const tomEl = document.getElementById("tom-" + idx);
+        const iconEl = document.getElementById("wx-icon-" + idx);
 
         /* The rows were written before any data existed, so the sort keys are
            added here, once the values are known. */
@@ -1203,6 +1366,7 @@
         if (humEl) humEl.innerHTML = Math.round(item.humidity) + '%';
         if (todayEl) todayEl.innerHTML = formatRangeTinted(item.todayMaxC, item.todayMinC);
         if (tomEl) tomEl.innerHTML = formatRangeTinted(item.tomMaxC, item.tomMinC);
+        if (iconEl) iconEl.innerHTML = wxIconHtml(item.symbol);
       });
 
       applySort();
@@ -1226,11 +1390,10 @@
     let sortKey = null;
     let sortDir = "ascending";
 
-    /* Default order, in three blocks: the US / DE / UA checkbox group, then the
-       towns that are always shown (Bulgaria, Italy, Germany, i.e. Frankfurt),
-       then the second checkbox group. Alphabetical within each block. Derived
-       from the same flags that drive the checkboxes, so a row can never land in
-       the wrong block. */
+    /* Default order, in three blocks: the US / DE / UA group, then the towns
+       that were always shown (Bulgaria, Italy, Germany, i.e. Frankfurt),
+       then the second group. Alphabetical within each block. Derived from the
+       data flags, so a row can never land in the wrong block. */
     const GROUP_USA = 1;
     const GROUP_ALWAYS = 2;
     const GROUP_OTHER = 3;
@@ -1380,7 +1543,7 @@
 
       document.getElementById("modal-hourly-body").innerHTML = item.hourly.map(function(h) {
         return '<tr>' +
-          '<td><strong>' + h.time + '</strong></td>' +
+          '<td><span class="wx-line">' + wxIconHtml(h.symbol, true) + '<strong>' + h.time + '</strong></span></td>' +
           '<td class="temp-cell">' + formatValueTinted(h.tempC) + '</td>' +
           '<td class="rf-cell">' + formatValueTinted(h.rfC, true) + '</td>' +
           '<td>' + h.humidity + '%</td>' +
@@ -1423,8 +1586,13 @@
       document.getElementById("modal-daily-body").innerHTML = item.daily.map(function(day) {
         return '<tr>' +
           '<td class="day-cell">' +
-            '<span class="day-name">' + day.dayName + '</span>' +
-            '<span class="day-date">' + day.dayDate + '</span>' +
+            '<span class="day-main">' +
+              wxIconHtml(day.symbol) +
+              '<span class="day-text">' +
+                '<span class="day-name">' + day.dayName + '</span>' +
+                '<span class="day-date">' + day.dayDate + '</span>' +
+              '</span>' +
+            '</span>' +
           '</td>' +
           '<td class="temp-cell">' + formatRangeTinted(day.maxC, day.minC) + '</td>' +
           '<td class="rf-cell">' + formatRangeTinted(day.maxRfC, day.minRfC) + '</td>' +
@@ -1606,7 +1774,10 @@
           const metData = await metRes.json();
 
           const series = metData.properties.timeseries;
-          const currentDetails = series.at(0).data.instant.details;
+          const currentBlock = series.at(0).data;
+          const currentDetails = currentBlock.instant.details;
+          const currentNext = currentBlock.next_1_hours;
+          const currentSymbol = (currentNext && currentNext.summary && currentNext.summary.symbol_code) || "";
 
           const tempC = currentDetails.air_temperature;
           const humidity = currentDetails.relative_humidity;
@@ -1626,13 +1797,16 @@
             const h = Math.round(d.relative_humidity);
             const w = d.wind_speed || 0;
             const hRfC = computeRealFeelC(c, d.relative_humidity, w);
+            const next = entry.data.next_1_hours;
+            const symbol = (next && next.summary && next.summary.symbol_code) || "";
             return {
               time: formatLocalHour(entry.time, loc.tz),
               tempF: toF(c),
               tempC: c,
               rfF: toF(hRfC),
               rfC: hRfC,
-              humidity: h
+              humidity: h,
+              symbol: symbol
             };
           });
 
@@ -1641,6 +1815,7 @@
           return {
             name: loc.name,
             country: loc.country,
+            symbol: currentSymbol,
             tempF: toF(tempC),
             tempC: tempC,
             rfF: toF(rfC),
@@ -1676,11 +1851,8 @@
     }
 
     initUnit();
-    /* Restore both region checkboxes before the first render, so rows are
+    /* Restore the locality selection before the first render, so rows are
        built in the right visible/hidden state rather than flashing in. */
-    initRegions();
-    /* After initRegions: the picker's saved selection, when present, overrides
-       whatever the region boxes restored. */
     initLocalities();
     /* Set before the first fetch resolves, so the period is described while loading. */
     const updatedInit = document.getElementById("last-updated");
