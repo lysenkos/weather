@@ -205,6 +205,7 @@
     .modal-box { background: white; width: 100%; max-width: 440px; max-height: 84vh; border-radius: 12px; box-shadow: 0 12px 30px rgba(0,0,0,0.25); display: flex; flex-direction: column; overflow: hidden; transform: translateY(12px); transition: transform 0.2s ease; overscroll-behavior: contain; }
     .modal-backdrop.open .modal-box { transform: translateY(0); }
     .modal-box.climate-box { max-width: 580px; }
+    .modal-box.hourly-box { max-width: 620px; }
     .modal-header { display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.25rem; background: #2c3e50; color: white; }
     .modal-title { font-weight: 600; font-size: 1.05rem; }
     .modal-sub { font-size: 0.8rem; color: #cbd5e1; display: block; margin-top: 0.15rem; }
@@ -237,6 +238,20 @@
     .day-text { display: inline-flex; flex-direction: column; align-items: flex-start; }
     .day-name { display: block; font-weight: 600; color: #1e293b; white-space: nowrap; }
     .day-date { display: block; font-size: 0.75rem; font-weight: 500; color: #64748b; line-height: 1.25; white-space: nowrap; }
+
+    /* Hourly popup: precipitation over amount, wind speed with direction, and a
+       gust line shown only when gusts meaningfully exceed the sustained speed. */
+    table.popup-table td.precip-cell, table.popup-table td.wind-cell { white-space: nowrap; }
+    .cell-main { display: block; font-weight: 600; color: #1e293b; line-height: 1.25; }
+    .cell-sub { display: block; font-size: 0.75rem; font-weight: 500; color: #64748b; line-height: 1.25; }
+    /* Wind is plain weight throughout: the arrow and compass already carry the
+       column at a glance, so a bold speed beside them only added noise. */
+    table.popup-table td.wind-cell .cell-main { font-weight: 400; }
+    .wind-main { display: inline-flex; align-items: center; justify-content: center; gap: 0.25rem; }
+    .wind-dir { display: inline-flex; align-items: center; gap: 0.15rem; }
+    .wind-arrow { width: 13px; height: 13px; color: #475569; flex-shrink: 0; }
+    .modal-note { padding: 0.55rem 1rem 0.9rem; font-size: 0.72rem; color: #64748b; line-height: 1.4; }
+    .modal-note a { color: #3b82f6; }
 
     /* Every popup column except the leading label column holds a number, so they
        are centred to match the main table. The label column stays left, because a
@@ -376,7 +391,7 @@
   </div>
 
   <div id="hourly-modal" class="modal-backdrop" onclick="closeModalOnBackdrop(event, 'hourly-modal')">
-    <div class="modal-box">
+    <div class="modal-box hourly-box">
       <div class="modal-header">
         <div>
           <span id="modal-city" class="modal-title">City</span>
@@ -392,10 +407,13 @@
               <th>Temp</th>
               <th class="rf-cell">Real Feel</th>
               <th>Humidity</th>
+              <th>Precip</th>
+              <th>Wind</th>
             </tr>
           </thead>
           <tbody id="modal-hourly-body"></tbody>
         </table>
+        <div class="modal-note">Precipitation probability and wind gusts from <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> (CC BY 4.0).</div>
       </div>
     </div>
   </div>
@@ -836,6 +854,67 @@
         '<span class="range-half" style="background: ' + tintCss(minC) + '">' + formatRangeValue(minC) + '</span>' +
         '<span class="range-slash">/</span>' +
       '</span>';
+    }
+
+    /* Wind and precipitation helpers for the hourly popup. Speeds are stored in
+       m/s (the unit both APIs return) and shown in km/h. */
+    const WIND_COMPASS = ["N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"];
+
+    function isFiniteNumber(value) {
+      return typeof value === "number" && isFinite(value);
+    }
+
+    function windCompass(deg) {
+      const d = ((Number(deg) % 360) + 360) % 360;
+      return WIND_COMPASS[Math.round(d / 22.5) % 16];
+    }
+
+    /* The arrow points the way the wind blows, which is opposite the
+       meteorological "from" direction; a 0 degree wind blows due south. */
+    function windArrowHtml(deg) {
+      const rotation = Math.round(((Number(deg) + 180) % 360 + 360) % 360);
+      return '<svg class="wind-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="transform: rotate(' + rotation + 'deg)"><path d="M12 2l6 18-6-4-6 4z" fill="currentColor"/></svg>';
+    }
+
+    /* One decimal place, dropped when it is zero: 0.4 mm keeps its decimal (the
+       fraction is the information that it was only a trace), while 1.0 reads as
+       "1 mm". Below 0.1 mm the rounded value would be 0, which would read as no
+       rain, so that case says "<0.1 mm". */
+    function formatMm(mm) {
+      const rounded = Math.round(mm * 10) / 10;
+      if (rounded === 0) return mm > 0 ? "<0.1 mm" : "0 mm";
+      return rounded + " mm";
+    }
+
+    /* A zero amount is not shown at all: on a dry hour the probability above it
+       already tells the story, and "0 mm" under every percentage is noise. */
+    function hasPrecipAmount(mm) {
+      return isFiniteNumber(mm) && mm > 0;
+    }
+
+    function formatPrecipCell(h) {
+      const hasProb = isFiniteNumber(h.precipProb);
+      const hasAmount = hasPrecipAmount(h.precipMm);
+      if (!hasProb && !hasAmount) return '<span class="cell-main">—</span>';
+      if (hasProb) {
+        return '<span class="cell-main">' + Math.round(h.precipProb) + '%</span>' +
+          (hasAmount ? '<span class="cell-sub">' + formatMm(h.precipMm) + '</span>' : '');
+      }
+      return '<span class="cell-main">' + formatMm(h.precipMm) + '</span>';
+    }
+
+    function formatWindCell(h) {
+      if (!isFiniteNumber(h.windMs)) return '<span class="cell-main">—</span>';
+      const dir = isFiniteNumber(h.windDir)
+        ? '<span class="wind-dir">' + windArrowHtml(h.windDir) + windCompass(h.windDir) + '</span>'
+        : '';
+      let html = '<span class="cell-main wind-main">' + Math.round(h.windMs * 3.6) + ' km/h' + dir + '</span>';
+      /* A gust line only when it adds information: gusts within 2 m/s of the
+         sustained speed read as noise beside it. */
+      if (isFiniteNumber(h.gustMs) && h.gustMs - h.windMs >= 2) {
+        html += '<span class="cell-sub">gust ' + Math.round(h.gustMs * 3.6) + ' km/h</span>';
+      }
+      return html;
     }
 
     /* The unit is stated once, not once per column: on the main page the toggle is
@@ -1547,6 +1626,8 @@
           '<td class="temp-cell">' + formatValueTinted(h.tempC) + '</td>' +
           '<td class="rf-cell">' + formatValueTinted(h.rfC, true) + '</td>' +
           '<td>' + h.humidity + '%</td>' +
+          '<td class="precip-cell">' + formatPrecipCell(h) + '</td>' +
+          '<td class="wind-cell">' + formatWindCell(h) + '</td>' +
         '</tr>';
       }).join("");
 
@@ -1773,6 +1854,34 @@
           }
           const metData = await metRes.json();
 
+          /* Open-Meteo supplies the two fields met.no's compact response does
+             not carry: precipitation probability and wind gusts. It is fetched
+             separately and never throws, so a failure leaves those cells to the
+             met.no wind and precipitation values instead. */
+          let omHourly = null;
+          try {
+            const omUrl = "https://api.open-meteo.com/v1/forecast?latitude=" + loc.lat +
+              "&longitude=" + loc.lon +
+              "&hourly=precipitation_probability,wind_speed_10m,wind_direction_10m,wind_gusts_10m" +
+              "&forecast_days=2&timezone=UTC&wind_speed_unit=ms";
+            const omRes = await fetch(omUrl);
+            if (omRes.ok) {
+              const omData = await omRes.json();
+              if (omData && omData.hourly && Array.isArray(omData.hourly.time)) omHourly = omData.hourly;
+            }
+          } catch (e) {
+            omHourly = null;
+          }
+
+          /* Both series are UTC; met.no timestamps end in Z and Open-Meteo's
+             carry no zone, so the first 13 characters (YYYY-MM-DDTHH) align them. */
+          const omIndex = {};
+          if (omHourly) {
+            for (let i = 0; i < omHourly.time.length; i++) {
+              omIndex[String(omHourly.time[i]).slice(0, 13)] = i;
+            }
+          }
+
           const series = metData.properties.timeseries;
           const currentBlock = series.at(0).data;
           const currentDetails = currentBlock.instant.details;
@@ -1799,6 +1908,24 @@
             const hRfC = computeRealFeelC(c, d.relative_humidity, w);
             const next = entry.data.next_1_hours;
             const symbol = (next && next.summary && next.summary.symbol_code) || "";
+
+            const omIdx = omIndex[String(entry.time).slice(0, 13)];
+            const hasOm = omIdx !== undefined;
+            const omNum = function(name) {
+              if (!hasOm) return null;
+              const arr = omHourly[name];
+              if (!Array.isArray(arr)) return null;
+              const v = arr[omIdx];
+              return isFiniteNumber(v) ? v : null;
+            };
+
+            const precipMm = (next && next.details && isFiniteNumber(next.details.precipitation_amount))
+              ? next.details.precipitation_amount : null;
+            const precipProb = omNum("precipitation_probability");
+            const omWindMs = omNum("wind_speed_10m");
+            const omWindDir = omNum("wind_direction_10m");
+            const gustMs = omNum("wind_gusts_10m");
+
             return {
               time: formatLocalHour(entry.time, loc.tz),
               tempF: toF(c),
@@ -1806,7 +1933,12 @@
               rfF: toF(hRfC),
               rfC: hRfC,
               humidity: h,
-              symbol: symbol
+              symbol: symbol,
+              precipMm: precipMm,
+              precipProb: precipProb,
+              windMs: omWindMs !== null ? omWindMs : w,
+              windDir: omWindDir !== null ? omWindDir : (isFiniteNumber(d.wind_from_direction) ? d.wind_from_direction : null),
+              gustMs: gustMs
             };
           });
 
