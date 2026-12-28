@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Redirecting...</title>
+  <meta http-equiv="refresh" content="2; url=/">
+  <script>
+    (function () {
+      const { hostname, search, hash } = window.location;
+      const suffix = ".github.io";
+      let targetUrl = "/" + search + hash;
+
+      if (hostname.endsWith(suffix) && hostname.length > suffix.length) {
+        const user = hostname.slice(0, -suffix.length);
+        // Example if you ever need `user` to construct a target URL:
+        // targetUrl = `https://${user}.github.io/${search}${hash}`;
+        targetUrl = `https://${hostname}/${search}${hash}`;
+      }
+
+      window.location.replace(targetUrl);
+    })();
+  </script>
+</head>
+<body>
+  <p>This page has moved. If you are not redirected automatically, go to <a id="redirect-link" href="/">the home page</a>.</p>
+  <script>
+    (function () {
+      const link = document.getElementById("redirect-link");
+      if (link) {
+        link.href = "/" + window.location.search + window.location.hash;
+      }
+    })();
+  </script>
+</body>
+</html>
