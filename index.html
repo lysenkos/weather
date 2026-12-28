@@ -439,6 +439,7 @@
           </thead>
           <tbody id="modal-climate-body"></tbody>
         </table>
+        <div class="modal-note" id="climate-wx-link"></div>
       </div>
     </div>
   </div>
@@ -1635,6 +1636,13 @@
       document.getElementById("hourly-modal").dataset.index = String(index);
     }
 
+    /* WeatherSpark has no public API and no stable, documented city-id list, so
+       the link goes through its search page with the locality name. That also
+       avoids guessing an /y/<id> URL that could point at another city. */
+    function weatherSparkUrl(name) {
+      return "https://weatherspark.com/search?q=" + encodeURIComponent(name);
+    }
+
     function openClimateModal(index) {
       const loc = LOCATIONS.at(index);
       const months = CLIMATE_DATA[loc.name];
@@ -1642,6 +1650,9 @@
 
       document.getElementById("climate-city").textContent = loc.name;
       document.getElementById("climate-country").textContent = modalSub(loc.country, "Monthly Averages & All-Time Records");
+      document.getElementById("climate-wx-link").innerHTML =
+        'More year-round detail on <a href="' + weatherSparkUrl(loc.name) +
+        '" target="_blank" rel="noopener noreferrer">WeatherSpark</a>.';
 
       document.getElementById("modal-climate-body").innerHTML = months.map(function(m, mIdx) {
         const avgHighC = m.at(0), avgLowC = m.at(1), avgHum = m.at(2), absHighC = m.at(3), absLowC = m.at(4);
