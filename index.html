@@ -268,6 +268,20 @@
     .sort-chip.active { background: #2c3e50; border-color: #2c3e50; color: white; }
     .sort-status { font-size: 0.78rem; color: #64748b; }
 
+    /* Mobile Quick View
+       The narrow cards below spell out every column, which buries the values
+       wanted at a glance. This strip repeats just icon, name, temp and real
+       feel, in the order of the rows, so the sort chips drive both. Hidden by
+       default and shown by the media query rather than removed from the DOM,
+       so one render path serves both and no resize listener is needed. */
+    .quick-view { display: none; }
+    .quick-row { display: grid; grid-template-columns: 18px 1fr auto auto; align-items: center; gap: 0.55rem; width: 100%; background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 0.45rem 0.6rem; font: inherit; text-align: left; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
+    .quick-row:hover { background: #f8fafc; border-color: #cbd5e1; }
+    .quick-icon { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; }
+    .quick-name { font-size: 0.92rem; font-weight: 600; color: #1e293b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .quick-temp .tint-val, .quick-rf .tint-val { padding: 0.05rem 0.35rem; border-radius: 4px; min-width: 3.1rem; text-align: center; font-variant-numeric: tabular-nums; }
+    .quick-temp .skeleton, .quick-rf .skeleton { width: 3.1rem; }
+
     .error { background: #fee2e2; color: #991b1b; padding: 1rem; border-radius: 8px; border: 1px solid #f87171; margin-bottom: 1rem; }
 
     /* Cost of Living Links
@@ -334,6 +348,8 @@
       /* The headers are hidden here, so the sort controls would otherwise be
          unreachable on a phone. */
       .sort-controls { display: flex; }
+      .quick-view { display: grid; gap: 0.4rem; margin-bottom: 1rem; }
+      .quick-view:empty { display: none; }
     }
   </style>
 </head>
@@ -373,6 +389,8 @@
     </div>
 
     <div id="locality-empty" class="empty-locality" hidden>No localities selected. Open Localities in the top bar and tick a few, or <button type="button" class="link-btn" onclick="resetLocalities()">reset to defaults</button>.</div>
+
+    <div id="quick-view" class="quick-view" aria-label="Quick view"></div>
 
     <table class="main-table">
       <thead>
@@ -1356,6 +1374,7 @@
       const empty = document.getElementById("locality-empty");
       if (empty) empty.hidden = visibleLocalityCount() !== 0;
       updateLocalityCount();
+      renderQuickView();
     }
 
     function getAbsSummary(cityName) {
@@ -1452,6 +1471,34 @@
       applySort();
     }
 
+    /* Fills the mobile quick-view strip from the rows themselves: applySort
+       reorders only the <tr>s, so reading their ids back gives the same
+       sequence as the cards, including the default grouped order and the
+       active column sort. Hidden localities are skipped, which keeps the strip
+       in step with the Localities selection. */
+    function renderQuickView() {
+      const box = document.getElementById("quick-view");
+      if (!box) return;
+
+      const tbody = document.getElementById("weather-tbody");
+      const rows = tbody ? Array.prototype.slice.call(tbody.querySelectorAll("tr")) : [];
+
+      box.innerHTML = rows.map(function(row) {
+        if (row.classList.contains("hidden-region")) return "";
+        const idx = Number(row.id.replace("row-", ""));
+        const loc = LOCATIONS[idx];
+        if (!loc) return "";
+        const item = weatherResults[idx] || null;
+        const skeleton = '<span class="skeleton"></span>';
+        return '<button type="button" class="quick-row" onclick="openHourlyModal(' + idx + ')" title="24-hour forecast">' +
+          '<span class="quick-icon">' + (item ? wxIconHtml(item.symbol) : skeleton) + '</span>' +
+          '<span class="quick-name">' + loc.name + '</span>' +
+          '<span class="quick-temp">' + (item ? formatValueTinted(item.tempC) : skeleton) + '</span>' +
+          '<span class="quick-rf">' + (item ? formatValueTinted(item.rfC, true) : skeleton) + '</span>' +
+        '</button>';
+      }).join("");
+    }
+
     /* ---- Sorting -----------------------------------------------------------
        Only the <tr> elements are reordered. LOCATIONS and weatherResults stay
        paired by index, which every id-based lookup here depends on, and the sort
@@ -1512,6 +1559,7 @@
         rows.forEach(function(row) { tbody.appendChild(row); });
         markGroupStarts(rows);
         syncSortIndicators();
+        renderQuickView();
         return;
       }
 
@@ -1541,6 +1589,7 @@
       markGroupStarts(null);
 
       syncSortIndicators();
+      renderQuickView();
     }
 
     /* A rule above the first row of each group. Only meaningful in the default
